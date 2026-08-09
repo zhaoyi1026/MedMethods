@@ -54,7 +54,30 @@ if (inherits(fit, "efail")) rep2("FAIL", fit) else {
 }
 
 sec("cfma_example")
+# The published model: responses accumulate over an influence window, so the
+# coefficients are surfaces and only the band s in [t - delta, t] is identified.
 d <- cfma_example()
+dg <- d$delta.grid
+fit <- quiet(cfma_historical(d$Z, d$M, d$Y, delta.grid1 = dg, delta.grid2 = dg,
+                             delta.grid3 = dg, intercept = FALSE,
+                             nbasis1 = 11, nbasis2 = 11, timeinv = d$timeinv,
+                             lambda1.m = 1, lambda2.m = 1,
+                             lambda1.y = 1, lambda2.y = 1))
+if (inherits(fit, "efail")) rep2("FAIL", fit) else {
+  band <- function(S) unlist(lapply(seq_len(ncol(S)),
+                                    function(i) S[max(i - dg, 1L):i, i]))
+  rep2("cor: IE(t) / DE(t)",
+       f(c(stats::cor(fit$IE$curve, d$truth$IE),
+           stats::cor(fit$DE$curve, d$truth$DE))))
+  rep2("cor on the identified band: alpha / beta / gamma",
+       f(c(stats::cor(band(fit$M$curve$alpha), band(d$truth$alpha)),
+           stats::cor(band(fit$Y$curve$beta),  band(d$truth$beta)),
+           stats::cor(band(fit$Y$curve$gamma), band(d$truth$gamma)))))
+}
+
+sec("cfma_example('concurrent')")
+# The special case in which every window is a single instant.
+d <- cfma_example("concurrent")
 fit <- quiet(cfma_concurrent(d$Z, d$M, d$Y, intercept = FALSE, timeinv = d$timeinv))
 if (inherits(fit, "efail")) rep2("FAIL", fit) else {
   rep2("cor: alpha / beta / IE",

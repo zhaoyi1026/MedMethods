@@ -1,17 +1,26 @@
 # =============================================================================
 # cfma -- causal functional mediation analysis
 # -----------------------------------------------------------------------------
-# Treatment, mediator and outcome are all functions of time. The concurrent
-# model links them at each time point:
-#   M(t) = Z(t) alpha(t) + e1(t)
-#   Y(t) = Z(t) gamma(t) + M(t) beta(t) + e2(t)
-#   indirect effect curve  IE(t) = alpha(t) beta(t)
-# The historical model instead integrates the effect over the recent past.
+# Treatment, mediator and outcome are all functions of time, and each response
+# accumulates over an influence window of the recent past:
+#   M(t) = int_{t-d1}^{t} Z(s) alpha(s,t) ds + e1(t)
+#   Y(t) = int_{t-d2}^{t} Z(s) gamma(s,t) ds + int_{t-d3}^{t} M(s) beta(s,t) ds + e2(t)
+# so the coefficients are bivariate surfaces. Effects for Z1(t)=1 vs Z0(t)=0:
+#   DE(t) = int_{t-d2}^{t} gamma(s,t) ds
+#   IE(t) = int_{t-d3}^{t} { int_{u-d1}^{u} alpha(s,u) ds } beta(u,t) du
+# The concurrent model is the special case in which every window is one instant.
 # =============================================================================
 
 cfma_app_example <- function() {
-  d <- med_fn("cfma_example")()             # N = 200 subjects, 150 time points
-  out <- list(Z = d$Z, M = d$M, Y = d$Y, timeinv = d$timeinv, truth = d$truth)
+  gen <- med_fn("cfma_example")
+  if (!("model.type" %in% names(formals(gen))))
+    stop("The installed MedMethods has no cfma_example(model.type = ), so it ",
+         "cannot generate data from the influence-window model. Update the ",
+         "package and RESTART R -- see the banner on the home page.",
+         call. = FALSE)
+  d <- gen("historical")                     # N = 50 subjects, 151 points, TR = 2 s
+  out <- list(Z = d$Z, M = d$M, Y = d$Y, timeinv = d$timeinv,
+              delta.grid = d$delta.grid, truth = d$truth)
   out$preview_ui <- cfma_preview(out)
   out
 }
@@ -23,7 +32,7 @@ cfma_app_parse <- function(files, opts) {
   if (ncol(M) != ncol(Z) || ncol(Y) != ncol(Z))
     stop(sprintf("Z, M and Y must share the same number of time points (got %d, %d, %d).",
                  ncol(Z), ncol(M), ncol(Y)))
-  out <- list(Z = Z, M = M, Y = Y, timeinv = c(0, 1), truth = NULL)
+  out <- list(Z = Z, M = M, Y = Y, timeinv = c(0, 1), delta.grid = 3L, truth = NULL)
   out$preview_ui <- cfma_preview(out)
   out
 }
@@ -38,10 +47,14 @@ cfma_preview <- function(d) {
                        paste(d$timeinv, collapse = " to "), theme = "secondary")
     ),
     tags$p(class = "small text-muted mt-2",
-           "Each of the treatment, mediator and outcome is one curve per subject; the coefficients are curves too."),
+           paste("Each of the treatment, mediator and outcome is one curve per subject.",
+                 "Because each response integrates over a window of the recent past,",
+                 "the coefficients are surfaces in (input time, response time).")),
     if (!is.null(d$truth))
       tags$p(class = "small text-success", bsicons::bs_icon("check-circle"),
-             " Simulated: the true alpha(t), beta(t) and gamma(t) curves are known, so the results overlay them on the estimates.")
+             paste(" Simulated: the true alpha(s,t), beta(s,t) and gamma(s,t) surfaces",
+                   "are known, so the results compare the estimates against them and",
+                   "overlay the true effect curves."))
   )
 }
 
@@ -49,90 +62,152 @@ cfma_describe <- function(d)
   sprintf("%d subjects, each with %d time points.", nrow(d$Z), ncol(d$Z))
 
 cfma_run <- function(d, params) {
-  model <- params$model %||% "concurrent"
+  model <- params$model %||% "historical"
+  nb    <- params$nbasis %||% 11
+  ls    <- params$lambda_s %||% 1
+  lt    <- params$lambda_t %||% 1
   if (model == "concurrent") {
+    # one basis and one penalty per model: the coefficients are curves in t only
     fit <- med_fn("cfma_concurrent")(d$Z, d$M, d$Y,
                                      intercept = isTRUE(params$intercept),
-                                     nbasis = params$nbasis %||% 3,
+                                     nbasis = nb,
                                      timeinv = d$timeinv,
-                                     lambda.m = params$lambda %||% 0.01,
-                                     lambda.y = params$lambda %||% 0.01)
+                                     lambda.m = lt, lambda.y = lt)
+    dg <- NULL
   } else {
+    dg <- c(params$delta1 %||% 3L, params$delta2 %||% 3L, params$delta3 %||% 3L)
     fit <- med_fn("cfma_historical")(d$Z, d$M, d$Y,
+                                     delta.grid1 = dg[1], delta.grid2 = dg[2],
+                                     delta.grid3 = dg[3],
                                      intercept = isTRUE(params$intercept),
-                                     nbasis1 = params$nbasis %||% 3,
-                                     nbasis2 = params$nbasis %||% 3,
+                                     nbasis1 = nb, nbasis2 = nb,
                                      timeinv = d$timeinv,
-                                     lambda1.m = params$lambda %||% 0.01,
-                                     lambda2.m = params$lambda %||% 0.01,
-                                     lambda1.y = params$lambda %||% 0.01,
-                                     lambda2.y = params$lambda %||% 0.01)
+                                     lambda1.m = ls, lambda2.m = lt,
+                                     lambda1.y = ls, lambda2.y = lt)
   }
-  list(fit = fit, d = d, model = model, params = params)
+  list(fit = fit, d = d, model = model, delta.grid = dg, params = params)
 }
 
-# pull the curves out of the fit, guarding against the historical model's
-# different shape (there the "curves" are surfaces, so only IE/DE are 1-D)
-.cfma_curves <- function(fit) {
+# Pull the coefficients out of a fit. The two models return different shapes:
+# concurrent gives one row per coefficient of a matrix, the influence-window
+# model gives a named list of ntp x ntp surfaces indexed [input time, response
+# time]. Normalised here to a common list, with `surface` flagging which it is.
+.cfma_coefs <- function(res) {
+  fit <- res$fit
   g <- function(x) if (is.null(x)) NULL else as.numeric(x)
-  alpha <- if (!is.null(fit$M$curve) && is.matrix(fit$M$curve)) g(fit$M$curve[1, ]) else NULL
-  gamma <- if (!is.null(fit$Y$curve) && is.matrix(fit$Y$curve) && nrow(fit$Y$curve) >= 1)
-    g(fit$Y$curve[1, ]) else NULL
-  beta  <- if (!is.null(fit$Y$curve) && is.matrix(fit$Y$curve) && nrow(fit$Y$curve) >= 2)
-    g(fit$Y$curve[2, ]) else NULL
-  list(alpha = alpha, beta = beta, gamma = gamma,
+  if (res$model == "concurrent") {
+    alpha <- if (is.matrix(fit$M$curve)) g(fit$M$curve[1, ]) else NULL
+    gamma <- if (is.matrix(fit$Y$curve) && nrow(fit$Y$curve) >= 1) g(fit$Y$curve[1, ]) else NULL
+    beta  <- if (is.matrix(fit$Y$curve) && nrow(fit$Y$curve) >= 2) g(fit$Y$curve[2, ]) else NULL
+    return(list(surface = FALSE, alpha = alpha, beta = beta, gamma = gamma,
+                IE = g(fit$IE$curve), DE = g(fit$DE$curve)))
+  }
+  list(surface = TRUE,
+       alpha = fit$M$curve$alpha, beta = fit$Y$curve$beta, gamma = fit$Y$curve$gamma,
        IE = g(fit$IE$curve), DE = g(fit$DE$curve))
 }
 
+# Only the band s in [t - delta, t] is identified -- outside the window the
+# surface is whatever the basis extrapolates, and nothing in the model uses it.
+# Re-express the band as a lag profile: rows are lag = t - s, columns are t.
+.cfma_lag_profile <- function(S, dg, timegrids) {
+  ntp <- ncol(S)
+  out <- matrix(NA_real_, dg + 1L, ntp)
+  for (i in seq_len(ntp)) {
+    for (l in 0:dg) if (i - l >= 1L) out[l + 1L, i] <- S[i - l, i]
+  }
+  dimnames(out) <- list(sprintf("%.4g", (0:dg) * (timegrids[2] - timegrids[1])), NULL)
+  out
+}
+
+.cfma_band_values <- function(S, dg) {
+  ntp <- ncol(S)
+  unlist(lapply(seq_len(ntp), function(i) S[max(i - dg, 1L):i, i]))
+}
+
 cfma_summarize <- function(res) {
-  cur <- .cfma_curves(res$fit); out <- list()
-  L <- max(vapply(cur, function(v) length(v) %||% 0L, integer(1)))
-  tg <- seq(res$d$timeinv[1], res$d$timeinv[2], length.out = max(L, 1L))
+  cf <- .cfma_coefs(res); d <- res$d; tr <- d$truth; out <- list()
+  L  <- length(cf$IE %||% numeric(0))
+  if (!L) L <- ncol(d$Z)
+  tg <- if (!is.null(tr$timegrids)) tr$timegrids else
+    seq(d$timeinv[1], d$timeinv[2], length.out = L)
   pad <- function(v) if (is.null(v) || !length(v)) rep(NA_real_, L) else
     c(v, rep(NA_real_, L - length(v)))[seq_len(L)]
 
-  out[["Estimated curves"]] <- data.frame(
-    time = tg, alpha = pad(cur$alpha), beta = pad(cur$beta),
-    gamma = pad(cur$gamma), IE = pad(cur$IE), DE = pad(cur$DE),
-    check.names = FALSE)
+  if (cf$surface) {
+    out[["Effect curves"]] <- data.frame(
+      time = tg, IE = pad(cf$IE), DE = pad(cf$DE), check.names = FALSE)
+  } else {
+    out[["Estimated curves"]] <- data.frame(
+      time = tg, alpha = pad(cf$alpha), beta = pad(cf$beta), gamma = pad(cf$gamma),
+      IE = pad(cf$IE), DE = pad(cf$DE), check.names = FALSE)
+  }
 
   summ <- function(v) if (is.null(v) || !length(v)) c(NA, NA, NA) else
-    c(mean(v), min(v), max(v))
-  out[["Curve summaries"]] <- data.frame(
-    Curve = c("alpha(t)  treatment -> mediator", "beta(t)   mediator -> outcome",
-              "gamma(t)  direct", "IE(t)  indirect", "DE(t)  direct"),
-    Mean = c(summ(cur$alpha)[1], summ(cur$beta)[1], summ(cur$gamma)[1],
-             summ(cur$IE)[1], summ(cur$DE)[1]),
-    Min = c(summ(cur$alpha)[2], summ(cur$beta)[2], summ(cur$gamma)[2],
-            summ(cur$IE)[2], summ(cur$DE)[2]),
-    Max = c(summ(cur$alpha)[3], summ(cur$beta)[3], summ(cur$gamma)[3],
-            summ(cur$IE)[3], summ(cur$DE)[3]),
-    check.names = FALSE)
+    c(mean(v, na.rm = TRUE), min(v, na.rm = TRUE), max(v, na.rm = TRUE))
+  eff <- list(`IE(t)  indirect` = cf$IE, `DE(t)  direct` = cf$DE)
+  out[["Effect summaries"]] <- data.frame(
+    Curve = names(eff),
+    Mean = vapply(eff, function(v) summ(v)[1], numeric(1)),
+    Min  = vapply(eff, function(v) summ(v)[2], numeric(1)),
+    Max  = vapply(eff, function(v) summ(v)[3], numeric(1)),
+    row.names = NULL, check.names = FALSE)
 
-  if (!is.null(res$d$truth) && res$model == "concurrent") {
-    tr <- res$d$truth
+  if (cf$surface && !is.null(res$delta.grid)) {
+    # how much of each response the window actually spans
+    TR <- tg[2] - tg[1]
+    out[["Influence windows"]] <- data.frame(
+      Window = c("d1  treatment -> mediator", "d2  treatment -> outcome",
+                 "d3  mediator -> outcome"),
+      `Time points` = res$delta.grid,
+      `Width` = res$delta.grid * TR,
+      row.names = NULL, check.names = FALSE)
+  }
+
+  if (!is.null(tr)) {
     cmp <- function(est, tru) {
-      if (is.null(est) || !length(est) || length(est) != length(tru))
+      if (is.null(est) || is.null(tru) || !length(est) || length(est) != length(tru))
         return(c(NA_real_, NA_real_))
-      c(stats::cor(est, tru), sqrt(mean((est - tru)^2)))
+      ok <- is.finite(est) & is.finite(tru)
+      if (sum(ok) < 2L) return(c(NA_real_, NA_real_))
+      c(stats::cor(est[ok], tru[ok]), sqrt(mean((est[ok] - tru[ok])^2)))
     }
-    a <- cmp(cur$alpha, tr$alpha); b <- cmp(cur$beta, tr$beta)
-    g <- cmp(cur$gamma, tr$gamma); i <- cmp(cur$IE, tr$IE)
-    out[["Truth vs estimate"]] <- data.frame(
-      Curve = c("alpha(t)", "beta(t)", "gamma(t)", "IE(t)"),
-      Correlation = c(a[1], b[1], g[1], i[1]),
-      RMSE = c(a[2], b[2], g[2], i[2]),
-      check.names = FALSE)
+    rows <- list()
+    add <- function(nm, est, tru) rows[[nm]] <<- cmp(est, tru)
+    if (cf$surface && !is.null(res$delta.grid) && is.matrix(tr$alpha)) {
+      # compare surfaces only where they are identified
+      add("alpha(s,t)", .cfma_band_values(cf$alpha, res$delta.grid[1]),
+          .cfma_band_values(tr$alpha, res$delta.grid[1]))
+      add("beta(s,t)",  .cfma_band_values(cf$beta,  res$delta.grid[3]),
+          .cfma_band_values(tr$beta,  res$delta.grid[3]))
+      add("gamma(s,t)", .cfma_band_values(cf$gamma, res$delta.grid[2]),
+          .cfma_band_values(tr$gamma, res$delta.grid[2]))
+    } else if (!cf$surface && !is.matrix(tr$alpha)) {
+      add("alpha(t)", cf$alpha, tr$alpha)
+      add("beta(t)",  cf$beta,  tr$beta)
+      add("gamma(t)", cf$gamma, tr$gamma)
+    }
+    add("IE(t)", cf$IE, tr$IE)
+    add("DE(t)", cf$DE, tr$DE)
+    keep <- vapply(rows, function(x) any(is.finite(x)), logical(1))
+    if (any(keep)) {
+      rows <- rows[keep]
+      out[["Truth vs estimate"]] <- data.frame(
+        Quantity = names(rows),
+        Correlation = vapply(rows, `[`, numeric(1), 1),
+        RMSE = vapply(rows, `[`, numeric(1), 2),
+        row.names = NULL, check.names = FALSE)
+    }
   }
   out
 }
 
 cfma_plots <- function(res) {
-  cur <- .cfma_curves(res$fit); plots <- list()
-  tr <- res$d$truth
-  L <- length(cur$IE %||% cur$alpha %||% numeric(0))
+  cf <- .cfma_coefs(res); d <- res$d; tr <- d$truth; plots <- list()
+  L <- length(cf$IE %||% numeric(0))
   if (!L) return(plots)
-  tg <- seq(res$d$timeinv[1], res$d$timeinv[2], length.out = L)
+  tg <- if (!is.null(tr$timegrids)) tr$timegrids else
+    seq(d$timeinv[1], d$timeinv[2], length.out = L)
 
   one <- function(est, tru, title, ylab) {
     if (is.null(est) || !length(est)) return(NULL)
@@ -144,40 +219,70 @@ cfma_plots <- function(res) {
     if (!is.null(tru) && length(tru) == n) {
       df$truth <- tru
       p <- plotly::add_trace(p, y = ~truth, name = "truth",
-                             line = list(color = "grey40", width = 5,
-                                         dash = "dot"))
+                             line = list(color = "grey40", width = 5, dash = "dot"))
     }
-    list(plot = p |> plotly::layout(title = title,
-                                    xaxis = list(title = "time"),
+    list(plot = p |> plotly::layout(title = title, xaxis = list(title = "time"),
                                     yaxis = list(title = ylab)),
          data = df)
   }
   add <- function(nm, obj) if (!is.null(obj)) plots[[nm]] <<- obj
 
-  add("alpha(t): treatment -> mediator",
-      one(cur$alpha, tr$alpha, "Treatment -> mediator curve", "alpha(t)"))
-  add("beta(t): mediator -> outcome",
-      one(cur$beta, tr$beta, "Mediator -> outcome curve", "beta(t)"))
-  add("gamma(t): direct",
-      one(cur$gamma, tr$gamma, "Direct-effect curve", "gamma(t)"))
   add("IE(t): indirect effect",
-      one(cur$IE, tr$IE, "Indirect-effect curve", "IE(t)"))
+      one(cf$IE, tr$IE, "Indirect-effect curve, Z = 1 versus Z = 0", "IE(t)"))
   add("DE(t): direct effect",
-      one(cur$DE, if (!is.null(tr)) tr$DE else NULL,
-          "Direct-effect curve (DE)", "DE(t)"))
+      one(cf$DE, tr$DE, "Direct-effect curve, Z = 1 versus Z = 0", "DE(t)"))
+
+  if (cf$surface && !is.null(res$delta.grid)) {
+    # A coefficient surface, shown as its identified band: how strongly an input
+    # `lag` seconds earlier contributes to the response at time t.
+    surf <- function(S, dg, title, lab) {
+      if (is.null(S) || !is.matrix(S)) return(NULL)
+      P <- .cfma_lag_profile(S, dg, tg)
+      df <- data.frame(time = rep(tg, each = nrow(P)),
+                       lag = rep(as.numeric(rownames(P)), times = ncol(P)),
+                       value = as.numeric(P))
+      list(plot = plotly::plot_ly(x = tg, y = as.numeric(rownames(P)), z = P,
+                                  type = "heatmap", colors = "RdBu",
+                                  colorbar = list(title = lab)) |>
+             plotly::layout(title = title,
+                            xaxis = list(title = "response time t"),
+                            yaxis = list(title = "lag  t - s")),
+           data = df)
+    }
+    add("alpha(s,t): treatment -> mediator",
+        surf(cf$alpha, res$delta.grid[1],
+             "Treatment -> mediator surface, by lag", "alpha"))
+    add("beta(s,t): mediator -> outcome",
+        surf(cf$beta, res$delta.grid[3],
+             "Mediator -> outcome surface, by lag", "beta"))
+    add("gamma(s,t): direct",
+        surf(cf$gamma, res$delta.grid[2],
+             "Treatment -> outcome (direct) surface, by lag", "gamma"))
+  } else {
+    add("alpha(t): treatment -> mediator",
+        one(cf$alpha, tr$alpha, "Treatment -> mediator curve", "alpha(t)"))
+    add("beta(t): mediator -> outcome",
+        one(cf$beta, tr$beta, "Mediator -> outcome curve", "beta(t)"))
+    add("gamma(t): direct",
+        one(cf$gamma, tr$gamma, "Direct-effect curve", "gamma(t)"))
+  }
 
   # a few subject trajectories, so the input shape is visible
-  ns <- min(nrow(res$d$Z), 6L)
-  tdf <- do.call(rbind, lapply(seq_len(ns), function(i) data.frame(
-    time = seq(res$d$timeinv[1], res$d$timeinv[2], length.out = ncol(res$d$Z)),
-    value = as.numeric(res$d$M[i, ]), subject = paste0("S", i))))
-  plots[["Mediator trajectories"]] <- list(
-    plot = plotly::plot_ly(tdf, x = ~time, y = ~value, color = ~subject,
-                           type = "scatter", mode = "lines") |>
-      plotly::layout(title = sprintf("Mediator curves for the first %d subjects", ns),
-                     xaxis = list(title = "time"),
-                     yaxis = list(title = "M(t)")),
-    data = tdf)
+  ns <- min(nrow(d$Z), 6L)
+  tt <- seq(d$timeinv[1], d$timeinv[2], length.out = ncol(d$Z))
+  traj <- function(X, title, ylab) {
+    tdf <- do.call(rbind, lapply(seq_len(ns), function(i)
+      data.frame(time = tt, value = as.numeric(X[i, ]), subject = paste0("S", i))))
+    list(plot = plotly::plot_ly(tdf, x = ~time, y = ~value, color = ~subject,
+                                type = "scatter", mode = "lines") |>
+           plotly::layout(title = title, xaxis = list(title = "time"),
+                          yaxis = list(title = ylab)),
+         data = tdf)
+  }
+  plots[["Treatment trajectories"]] <-
+    traj(d$Z, sprintf("Treatment curves for the first %d subjects", ns), "Z(t)")
+  plots[["Mediator trajectories"]] <-
+    traj(d$M, sprintf("Mediator curves for the first %d subjects", ns), "M(t)")
   plots
 }
 
@@ -185,16 +290,21 @@ register_method(list(
   id = "cfma",
   name = "cfma",
   full_name = "Causal Functional Mediation Analysis",
-  short = "Treatment, mediator and outcome are all curves over time, so the mediation coefficients are curves too. Offers a concurrent model (effects act at the same instant) and a historical model (effects integrate over the recent past).",
+  short = paste("Treatment, mediator and outcome are all curves over time, and each",
+                "response accumulates over an influence window of the recent past --",
+                "so the mediation coefficients are surfaces in (input time, response",
+                "time) and the direct and indirect effects are curves."),
   status = "ready",
   tags = c("functional data", "time-varying effects", "fMRI"),
   paper = list(
     citation = "Zhao, Y., Luo, X., Sobel, M. E., Lindquist, M. A., & Caffo, B. S. (2025). Causal functional mediation analysis with an application to functional magnetic resonance imaging data. Biostatistics, 26(1), kxaf019.",
     url = "https://doi.org/10.1093/biostatistics/kxaf019"),
   explain = file.path(APP_DIR, "methods", "cfma", "explain.md"),
-  example_note = paste("200 subjects observed at 150 time points, with known",
-                       "alpha(t), beta(t) and gamma(t) curves overlaid on the",
-                       "estimates in the results."),
+  example_note = paste("50 subjects observed at 151 time points with a repetition time",
+                       "of 2 s, generated from the influence-window model with",
+                       "d1 = d2 = d3 = 6 s. The true coefficient surfaces are known, so",
+                       "the results compare the estimates against them and overlay the",
+                       "true effect curves."),
   data_inputs = list(
     list(id = "Z", label = "Treatment curves (N x T)",
          help = "One row per subject, one column per time point. All three files must share the same dimensions."),
@@ -205,17 +315,29 @@ register_method(list(
   ),
   params = list(
     list(id = "model", label = "Model", type = "select",
-         choices = c("Concurrent" = "concurrent",
-                     "Historical influence" = "historical"),
-         default = "concurrent",
-         help = "Concurrent links the curves instant by instant; historical integrates the effect over the recent past (slower)."),
+         choices = c("Influence window" = "historical",
+                     "Concurrent (special case)" = "concurrent"),
+         default = "historical",
+         help = "The influence-window model lets each response accumulate over the preceding d seconds, so the coefficients are surfaces. The concurrent model is the special case in which every window is a single instant; it is much faster but assumes the response reacts within one time point."),
+    list(id = "delta1", label = "Window d1: treatment -> mediator (time points)",
+         type = "integer", default = 3, min = 1, max = 40,
+         help = "How far back the treatment reaches in shaping the mediator. With a repetition time of 2 s, 3 points is a 6 s window. Ignored by the concurrent model."),
+    list(id = "delta2", label = "Window d2: treatment -> outcome (time points)",
+         type = "integer", default = 3, min = 1, max = 40,
+         help = "How far back the treatment reaches in shaping the outcome directly. The widths need not agree with each other. Ignored by the concurrent model."),
+    list(id = "delta3", label = "Window d3: mediator -> outcome (time points)",
+         type = "integer", default = 3, min = 1, max = 40,
+         help = "How far back the mediator reaches in shaping the outcome. Ignored by the concurrent model."),
     list(id = "nbasis", label = "Fourier basis functions", type = "integer",
-         default = 3, min = 1, max = 15,
-         help = "More basis functions allow wigglier coefficient curves."),
-    list(id = "lambda", label = "Smoothing penalty (lambda)", type = "numeric",
-         default = 0.01, min = 0, max = 10, step = 0.005,
-         help = "Penalises curvature in the coefficient curves; applied to both the mediator and outcome models."),
-    list(id = "intercept", label = "Include an intercept curve",
+         default = 11, min = 3, max = 15,
+         help = "Used in both the lag and the time direction, so the cost grows quickly: on the built-in example 5 takes about 3 s, 11 about 20 s. Estimation error falls sharply up to about 11 and levels off after."),
+    list(id = "lambda_s", label = "Roughness penalty across lag (lambda_s)",
+         type = "numeric", default = 1, min = 0, max = 1000, step = 0.5,
+         help = "Penalises curvature of each coefficient surface in the input-time direction. Ignored by the concurrent model, whose coefficients have no lag direction."),
+    list(id = "lambda_t", label = "Roughness penalty across time (lambda_t)",
+         type = "numeric", default = 1, min = 0, max = 1000, step = 0.5,
+         help = "Penalises curvature in the response-time direction. This is the only penalty the concurrent model uses."),
+    list(id = "intercept", label = "Include intercept curves",
          type = "checkbox", default = FALSE)
   ),
   example = cfma_app_example,

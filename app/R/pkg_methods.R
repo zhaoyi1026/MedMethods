@@ -52,7 +52,7 @@ med_version <- function() {
 # installed produced "unused arguments" errors with no hint of the cause. This
 # check names the problem instead. Plugins that can work either way (see the gma
 # page) degrade gracefully rather than relying on it.
-MED_MIN_VERSION <- "0.2.0"
+MED_MIN_VERSION <- "0.3.0"
 
 #' Where the engine is installed, so a stale copy can be located.
 med_libpath <- function() {
@@ -124,6 +124,13 @@ med_engine_problems <- function() {
       "The installed gma_example() has no 'model.type' argument, so it predates",
       "the two-level example. The gma page still works -- it falls back to its own",
       "generator -- but the installed package is out of date."))
+
+  cgen <- tryCatch(med_fn("cfma_example"), error = function(e) NULL)
+  if (!is.null(cgen) && !("model.type" %in% names(formals(cgen))))
+    probs <- c(probs, paste(
+      "The installed cfma_example() has no 'model.type' argument, so it can only",
+      "generate concurrent-model data. The cfma page needs the influence-window",
+      "example and will not run until the package is updated."))
 
   if (!length(probs)) return(NULL)
   c(probs,

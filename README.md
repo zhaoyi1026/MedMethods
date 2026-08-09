@@ -24,7 +24,7 @@ This repository hosts the **R package** (below), a companion
 | `pathlasso2b()` | Multimodal pathway analysis | two blocks of high-dimensional mediators, `X -> M1 -> M2 -> Y` |
 | `hdmediation()` | High-dimensional exposures **and** mediators | sparse exposure–mediator pathway selection; `hdmediation_pca()` for the principal-component variant |
 | `pcma()` | Principal component mediation analysis | multiple exposures and multiple mediators via orthogonal projections. Inference by `pcma_inf()` (bootstrap) or `pcma_inf_asmp()` (asymptotic) |
-| `cfma_concurrent()`, `cfma_historical()` | Causal functional mediation analysis | functional treatment, mediator and outcome; concurrent and historical-influence models, each with `_cv()` and `_boot()` companions |
+| `cfma_historical()`, `cfma_concurrent()` | Causal functional mediation analysis | functional treatment, mediator and outcome; responses accumulate over an influence window, so the coefficients are surfaces. The concurrent model is the single-instant special case. Each has `_cv()` and `_boot()` companions |
 | `gmed()` | Mediation with a graph (covariance) mediator | the exposure shifts the projected log-variance of a subject-level covariance matrix. Inference by `gmed_boot()` |
 | `hetermed()` | Heterogeneous mediation effects | moderated a- and b-paths giving subject-specific indirect effects; OLS or generalized-lasso fitting, inference by `hetermed_inf()` |
 
@@ -95,18 +95,38 @@ fit$SPCA$IE[, "Estimate"]                 # 4.97, -1.86, -0.02   (true 4, -1.5, 
 
 ![spcma recovery](man/figures/spcma.png)
 
-### Causal functional mediation — `cfma_concurrent()`
+### Causal functional mediation — `cfma_historical()`
 
-Functional treatment, mediator and outcome; the time-varying a-path, b-path and
-indirect-effect curves are all recovered (correlation with truth ≥ 0.999).
+Functional treatment, mediator and outcome, with each response accumulating over
+an influence window of the recent past — so the coefficients are surfaces
+`alpha(s, t)`, `beta(s, t)`, `gamma(s, t)` and the direct and indirect effects
+are curves. The effect curves are recovered with correlation 0.999 and 0.993
+against truth, and the coefficient surfaces with 0.997 / 0.962 / 0.959 over the
+band where they are identified.
 
 ```r
-d   <- cfma_example()                     # N = 200 subjects, 150 time points
-fit <- cfma_concurrent(d$Z, d$M, d$Y, intercept = FALSE, timeinv = d$timeinv)
+d   <- cfma_example()                     # N = 50 subjects, 151 points, TR = 2 s
+dg  <- d$delta.grid                       # 6 s window = 3 time points
+fit <- cfma_historical(d$Z, d$M, d$Y,
+                       delta.grid1 = dg, delta.grid2 = dg, delta.grid3 = dg,
+                       intercept = FALSE, nbasis1 = 11, nbasis2 = 11,
+                       timeinv = d$timeinv,
+                       lambda1.m = 1, lambda2.m = 1,
+                       lambda1.y = 1, lambda2.y = 1)
 
-fit$M$curve[1, ]   # alpha(t)
-fit$Y$curve[2, ]   # beta(t)
-fit$IE$curve       # indirect effect curve
+fit$M$curve$alpha   # alpha(s, t), rows index the input time s
+fit$Y$curve$beta    # beta(s, t)
+fit$IE$curve        # indirect effect curve, Z = 1 versus Z = 0
+fit$DE$curve        # direct effect curve
+```
+
+The concurrent model — the special case in which every window shrinks to a
+single instant, so the coefficients are ordinary curves — is available as
+`cfma_concurrent()`, with matching example data:
+
+```r
+d   <- cfma_example("concurrent")
+fit <- cfma_concurrent(d$Z, d$M, d$Y, intercept = FALSE, timeinv = d$timeinv)
 ```
 
 ![cfma recovery](man/figures/cfma.png)
@@ -323,7 +343,7 @@ roadmap.
 - **`pcma()` — principal component mediation analysis**: Zhao, Y. (2024). Mediation
   analysis with multiple exposures and multiple mediators. *Statistics in Medicine*,
   43(25), 4887–4898. <https://doi.org/10.1002/sim.10215>
-- **`cfma_concurrent()`, `cfma_historical()` — causal functional mediation analysis**:
+- **`cfma_historical()`, `cfma_concurrent()` — causal functional mediation analysis**:
   Zhao, Y., Luo, X., Sobel, M. E., Lindquist, M. A., & Caffo, B. S. (2025). Causal
   functional mediation analysis with an application to functional magnetic resonance
   imaging data. *Biostatistics*, 26(1), kxaf019.

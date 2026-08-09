@@ -52,13 +52,20 @@
 #' @param k number of mediators (`pathlasso_example`).
 #' @param Ti within-subject sample size, i.e. rows per mediator matrix
 #'   (`gmed_example`).
-#' @param ntp number of time points (`cfma_example`).
+#' @param ntp number of time points (`cfma_example`). `NULL` takes the default
+#'   for the chosen `model.type`: 151 points at TR = 2 s over `[0, 300]` for
+#'   `"historical"`, 150 over `[0, 1]` for `"concurrent"`.
 #' @param n.trial trials per subject (`macc_example`, multilevel data).
 #' @param model.type `"single"`, `"twolevel"` or `"three"` (`macc_example`);
 #'   `"single"` or `"twolevel"` (`gma_example`). Only the multilevel forms make
-#'   the error correlation `delta` identifiable.
+#'   the error correlation `delta` identifiable. For `cfma_example`,
+#'   `"historical"` (the default) generates from the model with influence
+#'   windows, whose coefficients are the surfaces `alpha(s,t)`, `beta(s,t)` and
+#'   `gamma(s,t)`; `"concurrent"` generates from the special case in which every
+#'   window is a single instant and the coefficients are curves.
 #' @param delta error correlation between the mediator and outcome models
-#'   (`macc_example`, `gma_example`).
+#'   (`macc_example`, `gma_example`); the common influence-window width in
+#'   seconds (`cfma_example`, `"historical"`, default 6).
 #' @param seed RNG seed.
 #' @return A named list of inputs plus a `truth` list of data-generating
 #'   parameters.
@@ -207,7 +214,120 @@ spcma_example <- function(n = 200L, p = 50L, seed = 2026L) {
 
 #' @rdname med_examples
 #' @export
-cfma_example <- function(N = 200L, ntp = 150L, seed = 2026L) {
+cfma_example <- function(model.type = c("historical", "concurrent"),
+                         N = NULL, ntp = NULL, delta = 6, seed = 2026L) {
+  model.type <- match.arg(model.type)
+  if (model.type == "historical")
+    return(.cfma_example_historical(N = if (is.null(N)) 50L else N,
+                                    ntp = if (is.null(ntp)) 151L else ntp,
+                                    delta = delta, seed = seed))
+  .cfma_example_concurrent(N = if (is.null(N)) 200L else N,
+                           ntp = if (is.null(ntp)) 150L else ntp, seed = seed)
+}
+
+
+# The published model: responses accumulate over an influence window, so the
+# coefficients are surfaces alpha(s,t), beta(s,t), gamma(s,t) rather than curves.
+# Data-generating mechanism follows the reference simulation: a treatment built
+# by convolving randomly assigned event onsets (40 s apart) with the canonical
+# haemodynamic response, delta1 = delta2 = delta3 = 6 s, and mean-zero unit
+# standard-deviation errors, over 151 points at TR = 2 s.
+#
+# The treatment amplitude is set to match the published example data. It is the
+# free scale in this design -- the coefficient surfaces and the error variance
+# are both fixed, so the amplitude of Z alone sets the signal-to-noise ratio,
+# and at unit amplitude the s-domain basis is only weakly identified over the
+# long near-zero stretches between events (alpha correlation falls from 1.00 to
+# 0.53 at the reference basis size).
+.cfma_example_historical <- function(N = 50L, ntp = 151L, delta = 6,
+                                     seed = 2026L, amplitude = 10) {
+  Tend <- 300
+  tg <- seq(0, Tend, length.out = ntp)
+  TR <- tg[2] - tg[1]
+  dg <- max(1L, round(delta / TR))          # influence window, in time points
+
+  # Coefficient surfaces: rows index the input time s, columns the response
+  # time t, so element [s, t] is the contribution of time s to time t.
+  S  <- matrix(tg, ntp, ntp)
+  Tm <- matrix(tg, ntp, ntp, byrow = TRUE)
+  alpha <-  sin(2 * pi * (S + Tm) / (2 * Tend)) + (S - Tm) / (2 * Tend)
+  beta  <-  cos(2 * pi * (S - Tm) / (2 * Tend)) - (S + Tm) / (2 * Tend)
+  gamma <- -sin(2 * pi * (S + Tm) / (2 * Tend)) + (S - Tm) / (2 * Tend)
+
+  # Canonical (double-gamma) haemodynamic response, peak scaled to one.
+  hrf <- function(u) {
+    a1 <- 6; a2 <- 16; cc <- 1 / 6
+    (u / a1)^a1 * exp(-(u - a1)) - cc * (u / a2)^a2 * exp(-(u - a2))
+  }
+  h <- hrf(seq(0, 30, by = TR))
+  h[!is.finite(h)] <- 0
+  h <- h / max(h)
+
+  set.seed(seed)
+  onset.times <- seq(0, Tend, by = 40)      # 40 s inter-trial interval
+  Z <- matrix(0, N, ntp)
+  for (i in seq_len(N)) {
+    # each event is randomly a "case" or a "control"; only case events are the
+    # treatment of interest
+    cond <- stats::rbinom(length(onset.times), size = 1L, prob = 0.5)
+    ons <- rep(0, ntp)
+    idx <- findInterval(onset.times[cond == 1L], tg)
+    ons[idx[idx >= 1L]] <- 1
+    z <- as.numeric(stats::filter(ons, h, sides = 1L))
+    z[is.na(z)] <- 0
+    Z[i, ] <- amplitude * (z - mean(z))
+  }
+
+  win <- function(i, d) max(i - d, 1L):i
+  M <- matrix(0, N, ntp)
+  Y <- matrix(0, N, ntp)
+  for (i in seq_len(ntp)) {
+    w <- win(i, dg)
+    M[, i] <- apply(Z[, w, drop = FALSE], 1L,
+                    function(z) .med_int(z * alpha[w, i], tg[w])) +
+      stats::rnorm(N)
+  }
+  for (i in seq_len(ntp)) {
+    w <- win(i, dg)
+    Y[, i] <- apply(Z[, w, drop = FALSE], 1L,
+                    function(z) .med_int(z * gamma[w, i], tg[w])) +
+      apply(M[, w, drop = FALSE], 1L,
+            function(m) .med_int(m * beta[w, i], tg[w])) +
+      stats::rnorm(N)
+  }
+
+  # Effect curves for Z1(t) = 1 against Z0(t) = 0. The direct effect integrates
+  # gamma over one window; the indirect effect is the double integral of
+  # alpha(s,u) beta(u,t).
+  alpha.int <- DE <- IE <- rep(NA_real_, ntp)
+  for (i in seq_len(ntp))
+    alpha.int[i] <- .med_int(alpha[win(i, dg), i], tg[win(i, dg)])
+  for (i in seq_len(ntp)) {
+    w <- win(i, dg)
+    DE[i] <- .med_int(gamma[w, i], tg[w])
+    IE[i] <- .med_int(alpha.int[w] * beta[w, i], tg[w])
+  }
+
+  list(Z = Z, M = M, Y = Y, timeinv = c(0, Tend), model.type = "historical",
+       delta.grid = dg,
+       truth = list(alpha = alpha, beta = beta, gamma = gamma,
+                    IE = IE, DE = DE, timegrids = tg,
+                    delta = delta, delta.grid = dg, TR = TR))
+}
+
+
+# Trapezoidal integral of x over the grid tg, matching the rule the method
+# module uses to build its own window integrals.
+.med_int <- function(x, tg) {
+  n <- length(x)
+  if (n < 2L) return(0)
+  sum((x[-n] + x[-1L]) * diff(tg)) / 2
+}
+
+
+# The concurrent special case: every window shrinks to a single instant, so the
+# coefficients are ordinary curves and the indirect effect is alpha(t) beta(t).
+.cfma_example_concurrent <- function(N = 200L, ntp = 150L, seed = 2026L) {
   tg <- seq(0, 1, length.out = ntp)
 
   # Time-varying coefficient curves, all clearly non-constant
@@ -238,7 +358,7 @@ cfma_example <- function(N = 200L, ntp = 150L, seed = 2026L) {
     M * matrix(beta, N, ntp, byrow = TRUE) +
     matrix(stats::rnorm(N * ntp, sd = 0.3), N, ntp)
 
-  list(Z = Z, M = M, Y = Y, timeinv = c(0, 1),
+  list(Z = Z, M = M, Y = Y, timeinv = c(0, 1), model.type = "concurrent",
        truth = list(alpha = alpha, beta = beta, gamma = gamma,
                     IE = alpha * beta, DE = gamma, timegrids = tg))
 }

@@ -63,18 +63,24 @@ cat("done\n")
 ## ----------------------------------------------------------------- cfma -----
 cat("cfma.png ... ")
 d   <- cfma_example()
-fit <- quiet(cfma_concurrent(d$Z, d$M, d$Y, intercept = FALSE,
-                             timeinv = d$timeinv))
-tg  <- seq(d$timeinv[1], d$timeinv[2], length.out = length(fit$IE$curve))
+dg  <- d$delta.grid
+fit <- quiet(cfma_historical(d$Z, d$M, d$Y, delta.grid1 = dg, delta.grid2 = dg,
+                             delta.grid3 = dg, intercept = FALSE,
+                             nbasis1 = 11, nbasis2 = 11, timeinv = d$timeinv,
+                             lambda1.m = 1, lambda2.m = 1,
+                             lambda1.y = 1, lambda2.y = 1))
+tg  <- d$truth$timegrids
+# alpha at lag zero, i.e. the contemporaneous slice alpha(t, t) of the surface
+diagof <- function(S) S[cbind(seq_len(ncol(S)), seq_len(ncol(S)))]
 png_open("cfma.png", 1800, 620)
 graphics::par(mfrow = c(1, 3), mar = c(4, 4, 3, 1))
 panels <- list(
-  list(est = fit$M$curve[1, ], tru = d$truth$alpha, lab = expression(alpha(t)),
-       main = "Treatment -> mediator"),
-  list(est = fit$Y$curve[2, ], tru = d$truth$beta,  lab = expression(beta(t)),
-       main = "Mediator -> outcome"),
-  list(est = fit$IE$curve,     tru = d$truth$IE,    lab = "IE(t)",
-       main = "Indirect effect")
+  list(est = fit$IE$curve, tru = d$truth$IE, lab = "IE(t)",
+       main = "Indirect effect, Z = 1 vs 0"),
+  list(est = fit$DE$curve, tru = d$truth$DE, lab = "DE(t)",
+       main = "Direct effect, Z = 1 vs 0"),
+  list(est = diagof(fit$M$curve$alpha), tru = diagof(d$truth$alpha),
+       lab = expression(alpha(t, t)), main = "Treatment -> mediator, lag 0")
 )
 for (pn in panels) {
   yl <- range(c(pn$est, pn$tru))
