@@ -61,6 +61,29 @@ cfma_preview <- function(d) {
 cfma_describe <- function(d)
   sprintf("%d subjects, each with %d time points.", nrow(d$Z), ncol(d$Z))
 
+# Adding intercept curves gives them the same basis as the coefficient surfaces,
+# and over a short influence window their integrated columns are close to
+# collinear with the treatment's -- so the normal equations go singular and the
+# solver reports a bare Lapack failure. Translate it into something the reader
+# can act on.
+.cfma_fit <- function(expr, intercept) {
+  tryCatch(expr, error = function(e) {
+    # only reword the singular-design failure; anything else propagates verbatim
+    if (!grepl("singular", conditionMessage(e), ignore.case = TRUE)) stop(e)
+    stop(if (intercept)
+      paste("The fit is singular with intercept curves included. The intercept",
+            "is expanded in the same basis as the coefficient surfaces, and over",
+            "a short influence window the two are nearly collinear. Untick",
+            "\"Include intercept curves\", or widen the windows / reduce the",
+            "number of basis functions.")
+      else
+        paste("The fit is singular at these settings: the design does not identify",
+              "this many coefficients. Reduce the number of basis functions, or",
+              "widen the influence windows."),
+      call. = FALSE)
+  })
+}
+
 cfma_run <- function(d, params) {
   model <- params$model %||% "historical"
   nb    <- params$nbasis %||% 11
@@ -68,22 +91,24 @@ cfma_run <- function(d, params) {
   lt    <- params$lambda_t %||% 1
   if (model == "concurrent") {
     # one basis and one penalty per model: the coefficients are curves in t only
-    fit <- med_fn("cfma_concurrent")(d$Z, d$M, d$Y,
+    fit <- .cfma_fit(med_fn("cfma_concurrent")(d$Z, d$M, d$Y,
                                      intercept = isTRUE(params$intercept),
                                      nbasis = nb,
                                      timeinv = d$timeinv,
-                                     lambda.m = lt, lambda.y = lt)
+                                     lambda.m = lt, lambda.y = lt),
+                     isTRUE(params$intercept))
     dg <- NULL
   } else {
     dg <- c(params$delta1 %||% 3L, params$delta2 %||% 3L, params$delta3 %||% 3L)
-    fit <- med_fn("cfma_historical")(d$Z, d$M, d$Y,
+    fit <- .cfma_fit(med_fn("cfma_historical")(d$Z, d$M, d$Y,
                                      delta.grid1 = dg[1], delta.grid2 = dg[2],
                                      delta.grid3 = dg[3],
                                      intercept = isTRUE(params$intercept),
                                      nbasis1 = nb, nbasis2 = nb,
                                      timeinv = d$timeinv,
                                      lambda1.m = ls, lambda2.m = lt,
-                                     lambda1.y = ls, lambda2.y = lt)
+                                     lambda1.y = ls, lambda2.y = lt),
+                     isTRUE(params$intercept))
   }
   list(fit = fit, d = d, model = model, delta.grid = dg, params = params)
 }
@@ -213,14 +238,19 @@ cfma_plots <- function(res) {
     if (is.null(est) || !length(est)) return(NULL)
     n <- min(length(est), L)
     df <- data.frame(time = tg[seq_len(n)], estimate = est[seq_len(n)])
+    has_truth <- !is.null(tru) && length(tru) == n
+    # The truth column must exist BEFORE plot_ly(): plot_ly captures the data
+    # frame by value, so a column added afterwards is invisible to add_trace()'s
+    # ~formula. That resolves only at render time, which is why building the
+    # plot object succeeds and the page then fails with "object 'truth' not
+    # found".
+    if (has_truth) df$truth <- tru
     p <- plotly::plot_ly(df, x = ~time, y = ~estimate, type = "scatter",
                          mode = "lines", name = "estimate",
                          line = list(color = "#c0392b", width = 2))
-    if (!is.null(tru) && length(tru) == n) {
-      df$truth <- tru
+    if (has_truth)
       p <- plotly::add_trace(p, y = ~truth, name = "truth",
                              line = list(color = "grey40", width = 5, dash = "dot"))
-    }
     list(plot = p |> plotly::layout(title = title, xaxis = list(title = "time"),
                                     yaxis = list(title = ylab)),
          data = df)
@@ -338,7 +368,8 @@ register_method(list(
          type = "numeric", default = 1, min = 0, max = 1000, step = 0.5,
          help = "Penalises curvature in the response-time direction. This is the only penalty the concurrent model uses."),
     list(id = "intercept", label = "Include intercept curves",
-         type = "checkbox", default = FALSE)
+         type = "checkbox", default = FALSE,
+         help = "Adds the intercept curves i1(t) and i2(t). They are expanded in the same basis as the coefficient surfaces, so over a short influence window they can be nearly collinear with the treatment and the fit goes singular; if that happens, widen the windows or use fewer basis functions.")
   ),
   example = cfma_app_example,
   export_example = function(d) list(Z = matrix_to_df(d$Z), M = matrix_to_df(d$M),

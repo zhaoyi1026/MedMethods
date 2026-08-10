@@ -115,6 +115,23 @@ for (id in names(METHODS)) {
     if (length(bad)) {
       cat("      missing $plot:", paste(bad, collapse = ", "), "\n"); rec$ok <- FALSE
     }
+    # Building a plot object is NOT the same as rendering one: plotly resolves
+    # its ~formulas only at build time, so a trace referring to a column that
+    # does not exist returns cleanly here and fails on the page. Force the build
+    # that Shiny would do.
+    # NB quiet() returns a "cfail" VALUE rather than propagating the error, so
+    # this must test failed(), not wrap the call in another tryCatch.
+    unbuilt <- character(0)
+    for (nm in setdiff(names(pls), bad)) {
+      v <- quiet(plotly::plotly_build(pls[[nm]]$plot))
+      if (failed(v)) unbuilt <- c(unbuilt, sprintf("%s (%s)", nm, as.character(v)))
+    }
+    if (length(unbuilt)) {
+      cat("      renders to an ERROR:", paste(unbuilt, collapse = "; "), "\n")
+      rec$ok <- FALSE
+    } else if (length(pls)) {
+      cat("    render      OK   all", length(pls), "plot(s) build\n")
+    }
   }
   cat("\n")
   results[[id]] <- rec

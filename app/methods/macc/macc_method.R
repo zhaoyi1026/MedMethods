@@ -199,7 +199,11 @@ macc_plots <- function(res) {
     data = cbind(Term = rownames(fit$Coefficients), cf[, setdiff(names(cf), "Term")]))
 
   # trial-level scatter of the mediator against the outcome
+  # res$dat is whatever shape the fitted model needed: nested for three-level,
+  # a list of tables for two-level, one table for single level. Collapse all the
+  # way down to trials before plotting them.
   dd <- res$dat
+  if (is_dat_nested(dd)) dd <- flatten_dat_nested(dd)
   if (is.list(dd) && !is.data.frame(dd)) dd <- do.call(rbind, unname(dd))
   sdf <- data.frame(M = dd$M, R = dd$R, Z = factor(dd$Z))
   if (nrow(sdf) > 4000) sdf <- sdf[sample.int(nrow(sdf), 4000), ]
