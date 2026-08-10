@@ -33,3 +33,22 @@ $\hat\delta \approx 0.58$ against a true 0.5.
 Two- and three-level models fit the subject-level coefficients with a mixed
 model; the estimator can be a hierarchical likelihood (`HL`), a two-stage
 procedure (`TS`), or `HL` followed by `TS`.
+
+## Which model your data can support
+
+The choice is not free: it is fixed by how the data are grouped.
+
+| Data | Models available |
+|------|------------------|
+| one table of trials | single level only -- $\delta$ must be supplied |
+| trials grouped by subject | two-level, and $\delta$ is estimated |
+| trials grouped by session within subject | three-level, two-level, single level |
+
+The **three-level** model adds a session level between the subject and the
+trial, so each subject's coefficients may vary from session to session as well
+as around the population mean. It therefore needs data that actually carry a
+session grouping -- a subject-id column alone cannot express it. Choosing
+two-level for three-level data is legitimate and simply ignores the session
+grouping, pooling each subject's sessions into one block of trials.
+
+The built-in example is three-level, so every option above can be run on it.

@@ -183,6 +183,66 @@ as_dat_df <- function(obj, name = "data") {
   out
 }
 
+#' Is this already a nested subject -> session -> table structure?
+is_dat_nested <- function(obj) {
+  is.list(obj) && !is.data.frame(obj) && length(obj) > 0 &&
+    all(vapply(obj, function(s)
+      is.list(s) && !is.data.frame(s) && length(s) > 0 &&
+        all(vapply(s, function(d) is.data.frame(d) || is.matrix(d), logical(1))),
+      logical(1)))
+}
+
+#' Coerce an upload into a subject -> session -> `Z, M, R` nested list.
+#'
+#' This is the shape the three-level macc model needs, and it is the one shape
+#' that cannot be expressed as a flat list of per-subject tables. Accepts a list
+#' of lists of tables, or one long table carrying BOTH a subject-id column and a
+#' session column (`session` / `Session` / `K` / `visit` / `run`).
+as_dat_nested <- function(obj, name = "data") {
+  obj <- unwrap_named(obj, c("dat", "data", "data2", "data3"), name)
+  if (is_dat_nested(obj))
+    return(lapply(obj, function(s) lapply(s, as_dat_df, name = name)))
+  if (!is.data.frame(obj))
+    stop(sprintf(paste("'%s' must be a list of per-subject lists of session tables,",
+                       "or one long table with both a subject-id and a session column."),
+                 name))
+  idcol <- intersect(c("id", "ID", "subject", "Subject", "Sub", "sub"), names(obj))
+  sscol <- intersect(c("session", "Session", "sess", "K", "k", "visit", "run"),
+                     names(obj))
+  if (!length(idcol) || !length(sscol))
+    stop(sprintf(paste("'%s' needs a subject-id column and a session column to fit",
+                       "the three-level model; found %s. Use the two-level model,",
+                       "or add a session column."),
+                 name,
+                 if (!length(idcol) && !length(sscol)) "neither"
+                 else if (!length(idcol)) sprintf("only a session column ('%s')", sscol[1])
+                 else sprintf("only a subject-id column ('%s')", idcol[1])))
+  idcol <- idcol[1]; sscol <- sscol[1]
+  ids <- obj[[idcol]]
+  rest <- obj[, setdiff(names(obj), c(idcol, sscol)), drop = FALSE]
+  sess <- obj[[sscol]]
+  out <- lapply(unique(ids), function(i) {
+    keep <- ids == i
+    si <- sess[keep]; ri <- rest[keep, , drop = FALSE]
+    s <- lapply(unique(si), function(k)
+      as_dat_df(ri[si == k, , drop = FALSE], name))
+    names(s) <- as.character(unique(si))
+    s
+  })
+  names(out) <- as.character(unique(ids))
+  if (length(out) < 2)
+    stop(sprintf("'%s' resolved to %d subject(s); the multilevel models need several.",
+                 name, length(out)))
+  out
+}
+
+#' Collapse a nested subject -> session structure to one table per subject.
+#'
+#' Legitimate whenever the session grouping is simply not being modelled -- it
+#' is what fitting the two-level model to three-level data means.
+flatten_dat_nested <- function(obj)
+  lapply(obj, function(s) do.call(rbind, unname(s)))
+
 #' Coerce an upload into a list of `Z, M, R` data.frames, one per subject.
 #'
 #' Accepts a list of such tables, or one long table with a leading subject-id
