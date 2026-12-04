@@ -8,7 +8,7 @@
 # Do not edit by hand -- edit the source files and re-run the build script.
 ##############################################################################
 
-### ---- from pathway_lasso/V1/functions.R ----
+### ---- from functions.R ----
 #=================================
 # Generate simulation data: causally dependent
 sim.data_dep<-function(n,Z,a,b,c,Delta,Xi1,Sigma2)
@@ -41,7 +41,7 @@ sim.data_dep<-function(n,Z,a,b,c,Delta,Xi1,Sigma2)
 
 
 
-### ---- from pathway_lasso/V1/ADMM_adp_functions.R ----
+### ---- from ADMM_adp_functions.R ----
 #################################################################
 # Adaptive pathway lasso functions
 #################################################################
@@ -497,7 +497,7 @@ pathlasso<-function(X,M,Y,lambda=1,omega=0,phi=1,Phi1=NULL,Phi2=NULL,rho=1,rho.i
 
 
 
-### ---- from pathway_lasso/V1/VSS_adp_functions.R ----
+### ---- from VSS_adp_functions.R ----
 #######################################################################################
 # Consistent selection of tuning parameters via variable selection stability
 # Sun, Wang and Fang, Journal of Machine Learning Research (2013)

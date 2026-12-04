@@ -5,7 +5,8 @@ settings that go beyond a single scalar mediator: hierarchically structured and 
 series data with unmeasured mediator–outcome confounding, high-dimensional mediators
 with sparse pathway estimation, multiple exposures and multiple mediators, two blocks
 of high-dimensional mediators, functional treatments/mediators/outcomes, covariance
-(graph) mediators, and heterogeneous mediation effects.
+(graph) mediators, heterogeneous mediation effects, and the joint indirect effect
+through many mediators that act on the outcome through one sparse, nonlinear index.
 
 Each method is a thin wrapper over the authors' original implementation, so results
 match the published code exactly.
@@ -27,6 +28,7 @@ This repository hosts the **R package** (below), a companion
 | `cfma_historical()`, `cfma_concurrent()` | Causal functional mediation analysis | functional treatment, mediator and outcome; responses accumulate over an influence window, so the coefficients are surfaces. The concurrent model is the single-instant special case. Each has `_cv()` and `_boot()` companions |
 | `gmed()` | Mediation with a graph (covariance) mediator | the exposure shifts the projected log-variance of a subject-level covariance matrix. Inference by `gmed_boot()` |
 | `hetermed()` | Heterogeneous mediation effects | moderated a- and b-paths giving subject-specific indirect effects; OLS or generalized-lasso fitting, inference by `hetermed_inf()` |
+| `sime()` | Sparse single-index mediation (SIME) | joint natural direct and indirect effects through high-dimensional mediators that enter the outcome through one sparse index with an unknown smooth link; cross-fitted multiply robust scores with an index-estimation correction. Settings via `sime_control()` / `sime_broad_control()`; `sime_index_folds()` fits the index alone |
 
 Every method ships a built-in synthetic-data generator — `macc_example()`,
 `gmed_example()`, … — returning data in exactly the shape the wrapper expects plus the
@@ -43,7 +45,7 @@ remotes::install_github("zhaoyi1026/MedMethods")
 No compilation is required — the package is pure R.
 
 Imported packages: MASS, nlme, lme4, car, genlasso, glmnet, mediation (plus base
-`stats` and `graphics`). `optimx` is suggested: it is needed only for `macc()`'s
+`stats`, `graphics` and `splines`). `optimx` is suggested: it is needed only for `macc()`'s
 default `optimizer = "optimx"`, which reaches it as an `lme4` optimizer name; pass
 `optimizer = "bobyqa"` to avoid it.
 
@@ -186,6 +188,42 @@ cor(ite[, "NIE"], d$truth$NIE)            # 0.996
 
 ![hetermed recovery](man/figures/hetermed.png)
 
+### Sparse single-index mediation — `sime()`
+
+A hundred candidate mediators with correlated errors; the outcome depends on them
+only through `sin(theta'M)`, with `theta` spread over the first five. The target is
+the **joint** natural indirect effect through the whole mediator vector. Every
+nuisance, the index and its support are fitted out of fold, and the effect scores
+carry a correction for estimating the index.
+
+```r
+d   <- sime_example()                     # n = 1000, p = 100, sine link
+set.seed(1)                               # folds and inner CV are random
+fit <- sime(d$Y, d$X, d$M, d$Z)
+fit
+#> NDE:   0.4416  (SE 0.0860)  95% CI [0.2731, 0.6101]     (true 0.5)
+#> NIE:   0.3138  (SE 0.0605)  95% CI [0.1953, 0.4323]     (true 0.279)
+#> TE:    0.7554  (SE 0.0875)  95% CI [0.5838, 0.9270]     (true 0.779)
+#> ...
+#> fold-specific active mediators: 14, 5, 14, 15, 14 (of 100); selected in every fold: {1, 2, 3, 4, 5}
+
+fit$theta_folds                           # the fold-specific indices the effects use
+fit$theta                                 # full-sample index, descriptive: cos to truth 0.993
+```
+
+The default, `inference = "broad"`, is the principal estimator: the link is
+refitted at each fold's direction and the index correction extends over the
+tangent directions of all mediators. `inference = "active"` corrects only within
+the fitted support. `ratio_type = "full"` gives the full-mediator-density-ratio
+estimator (SIME-F), for which no index correction is needed, so the default then
+falls back to `"active"`. To compare variants on exactly the same folds and
+indices, fit Stage 1 once with `sime_index_folds()` and pass it as `index_fits`.
+
+![sime recovery](man/figures/sime.png)
+
+The index weights place a mediator in the outcome-relevant pattern; they are not
+mediator-specific indirect effects.
+
 ### Remaining methods
 
 ```r
@@ -277,7 +315,7 @@ Or let the launcher install what is missing and start it:
 Rscript app/run_local.R          # serves on http://127.0.0.1:7800
 ```
 
-All ten methods have a page. Each one has an **Overview** tab (the model in maths,
+All eleven methods have a page. Each one has an **Overview** tab (the model in maths,
 what the parameters do, and the practical cautions), a **Run / Demo** tab (built-in
 example or upload, plus a parameter form), and **Results** as downloadable tables
 and plots. Because the example generators return the true parameters, running an
@@ -288,7 +326,7 @@ supply your own files, and how to add a method. A headless check of every page i
 available without a browser:
 
 ```bash
-Rscript app/tools/check_plugins.R app     # 10 of 10 plugins OK
+Rscript app/tools/check_plugins.R app     # 11 of 11 plugins OK
 ```
 
 ## Python package
@@ -296,8 +334,9 @@ Rscript app/tools/check_plugins.R app     # 10 of 10 plugins OK
 A companion Python package, **`medmethods`** (in [`Python/`](Python/)), ports these
 methods to `numpy`/`scipy`. Implemented and cross-checked against this R package:
 `hetermed`, `hdmediation` and `pathlasso` are **bit-identical**; `pcma` and `gmed` are
-verified (projection cosines 1.000 and 0.99997 against R). The remaining five exist and
-raise `NotImplementedError` naming the R function to use instead.
+verified (projection cosines 1.000 and 0.99997 against R). Five more exist and
+raise `NotImplementedError` naming the R function to use instead; `sime()` is
+available in R only.
 
 ```bash
 git clone https://github.com/zhaoyi1026/MedMethods.git
@@ -355,6 +394,10 @@ roadmap.
   (2025). Estimation of heterogeneous causal mediation effects in a hypertension
   treatment trial. *arXiv preprint* arXiv:2512.12043.
   <https://doi.org/10.48550/arXiv.2512.12043>
+- **`sime()` — sparse single-index mediation with high-dimensional mediators**:
+  Zhao, Y., Ping, S., Tu, W., & Li, F. (2026). Semiparametric causal mediation
+  analysis with high-dimensional mediators: A sparse single-index model approach.
+  *arXiv preprint* arXiv:2611.41881. <https://arxiv.org/abs/2611.41881>
 
 The estimator behind `gmed()` is also available as `capmediation()` in
 [CAPmethods](https://github.com/zhaoyi1026/CAPmethods), which collects the

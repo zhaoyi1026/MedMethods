@@ -46,7 +46,12 @@
 #' @param K number of sessions per subject (`macc_example`, three-level data).
 #' @param p mediator dimension. For `pcma_example` the number of exposures; for
 #'   `hdmediation_example` the number of mediators.
-#' @param q number of mediators (`pcma_example`).
+#' @param q number of mediators (`pcma_example`); number of baseline covariates
+#'   (`sime_example`).
+#' @param rho correlation of neighbouring mediator errors (`sime_example`):
+#'   `cor(e_j, e_k) = rho^|j - k|`.
+#' @param link outcome link of the mediator index (`sime_example`): `"sin"`
+#'   (nonlinear, the default) or `"linear"`.
 #' @param r number of exposures (`hdmediation_example`).
 #' @param p1,p2 sizes of the two mediator blocks (`pathlasso2b_example`).
 #' @param k number of mediators (`pathlasso_example`).
@@ -558,4 +563,46 @@ hetermed_example <- function(n = 600L, seed = 100L) {
                     NDE = 2 * as.vector(Z %*% gamma1) +
                       2 * beta1 * as.vector(Z %*% alpha0 +
                                               X * (Z %*% alpha1))))
+}
+
+
+#' @rdname med_examples
+#' @export
+sime_example <- function(n = 1000L, p = 100L, q = 5L, rho = 0.4,
+                         link = c("sin", "linear"), seed = 100L) {
+  # Binary treatment whose probability depends on the covariates; p mediators
+  # with AR(1)-correlated errors, the first five shifted by the treatment; an
+  # outcome that depends on the mediators only through the index theta'M,
+  # with theta spread equally over those five mediators.
+  link <- match.arg(link)
+  if (p < 5L) stop("sime_example() needs p >= 5 (five mediators carry the index).")
+  if (q < 2L) stop("sime_example() needs q >= 2 (two covariates drive the treatment).")
+  s     <- 5L
+  theta <- c(rep(1, s), rep(0, p - s)) / sqrt(s)
+  alpha <- c(rep(0.5, s), rep(0, p - s))
+  f0    <- if (link == "sin") sin else function(t) t / sqrt(s)
+
+  set.seed(seed)
+  Z <- matrix(stats::rnorm(n * q), n, q, dimnames = list(NULL, paste0("Z", seq_len(q))))
+  X <- stats::rbinom(n, 1L, stats::plogis(0.5 * Z[, 1] + 0.5 * Z[, 2]))
+  # AR(1) errors, exactly cor(e_j, e_k) = rho^|j - k| with unit variances
+  E <- matrix(stats::rnorm(n * p), n, p)
+  if (p > 1L) for (j in 2:p) E[, j] <- rho * E[, j - 1] + sqrt(1 - rho^2) * E[, j]
+  M <- outer(X, alpha) + 0.3 * Z[, 1] + E
+  colnames(M) <- paste0("M", seq_len(p))
+  Y <- 0.5 * X + f0(as.vector(M %*% theta)) + 0.5 * Z[, 1] + stats::rnorm(n)
+
+  # theta'M(x) ~ N(a x, v + b^2) marginally over Z, so for f0 = sin the joint
+  # natural indirect effect has the closed form sin(a) exp{-(v + b^2) / 2}.
+  a <- sum(theta * alpha)                                 # 0.5 sqrt(5)
+  b <- 0.3 * sum(theta)                                   # 0.3 sqrt(5)
+  v <- 1 + (2 / s) * sum((s - seq_len(s - 1)) * rho^seq_len(s - 1))   # theta' Sigma theta
+  NIE <- if (link == "sin") sin(a) * exp(-(v + b^2) / 2) else a / sqrt(s)
+  NDE <- 0.5
+
+  list(Y = Y, X = X, M = M, Z = Z,
+       truth = list(NDE = NDE, NIE = NIE, TE = NDE + NIE,
+                    theta = theta, support = seq_len(s), alpha = alpha,
+                    link = link, f0 = f0, rho = rho,
+                    index_variance = v))
 }

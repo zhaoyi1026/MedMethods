@@ -16,7 +16,7 @@
 # vector also defines the public method catalogue.
 .med_module_ids <- c(
   "macc", "gma", "spcma", "cfma", "pathwaylasso",
-  "multimodal", "hdexposure", "pcma", "gmed", "heteromed"
+  "multimodal", "hdexposure", "pcma", "gmed", "heteromed", "hdmediatorsi"
 )
 
 .onLoad <- function(libname, pkgname) {
@@ -93,4 +93,22 @@ med_methods <- function() .med_module_ids
 med_internal <- function(method, fn) {
   if (missing(fn)) return(sort(ls(.med_env(method))))
   .med_get(method, fn)
+}
+
+##############################################################################
+# S3 methods defined inside a method module
+#
+# A method defined in a private module environment is invisible to S3
+# dispatch, so each one a module provides is registered here (see NAMESPACE)
+# and forwarded to the module's own implementation.
+##############################################################################
+
+#' Print a sime() fit
+#'
+#' @param x An object of class `"sime"`, as returned by [sime()].
+#' @param ... Ignored.
+#' @return `x`, invisibly.
+#' @export
+print.sime <- function(x, ...) {
+  .med_get("hdmediatorsi", "print.sime")(x, ...)
 }

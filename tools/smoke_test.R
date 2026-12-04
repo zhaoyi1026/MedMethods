@@ -2,7 +2,9 @@
 # Phase 1 acceptance test: every exported method wrapper runs end-to-end.
 ##############################################################################
 suppressMessages(library(MedMethods))
-ROOT <- "/Users/yizhao/Dropbox/MyFolder/Biostat-IU/Projects/Yi/mediation/code"
+# override with the MED_ROOT environment variable on another machine
+ROOT <- Sys.getenv("MED_ROOT",
+                   "/Users/yizhao/Dropbox/MyFolder/Biostat-IU/Projects/Yi/mediation/code")
 
 # Load only the DATA objects out of a workspace dump (these .RData files also
 # contain the authors' functions, which must not shadow the package).
@@ -230,6 +232,50 @@ run("hetermed_ite()", {
                fit$gamma0, fit$gamma1)
 }, function(v) paste("mean NIE =", fmt(mean(v[, "NIE"])),
                      "mean NDE =", fmt(mean(v[, "NDE"]))))
+
+cat("\n== sparse single-index mediation (SIME) ====================\n")
+# Independent of sime_example(): a smaller design with its own seed.
+set.seed(20261204)
+n <- 400; p <- 40
+sZ <- matrix(rnorm(n * 3), n, 3)
+sX <- rbinom(n, 1, plogis(0.5 * sZ[, 1]))
+sM <- outer(sX, c(rep(0.6, 4), rep(0, p - 4))) + 0.3 * sZ[, 1] + matrix(rnorm(n * p), n, p)
+sY <- 0.5 * sX + sin(drop(sM[, 1:4] %*% rep(0.5, 4))) + 0.5 * sZ[, 1] + rnorm(n)
+sime_note <- function(v) sprintf("NDE = %s (SE %s), NIE = %s (SE %s)",
+                                 fmt(v$NDE), fmt(v$se_NDE), fmt(v$NIE), fmt(v$se_NIE))
+set.seed(1)
+stage1 <- run("sime_index_folds()", sime_index_folds(sY, sX, sM, sZ),
+              function(v) paste("fold supports:",
+                                paste(lengths(lapply(v$fits, `[[`, "active_set")), collapse = ",")))
+set.seed(2)
+sime_fit <- run("sime() default = broad", sime(sY, sX, sM, sZ, index_fits = stage1),
+                function(v) paste(v$inference, "|", sime_note(v), "| added per fold:",
+                                  paste(lengths(v$selected_folds), collapse = ",")))
+run("sime(active) on the same Stage 1",
+    sime(sY, sX, sM, sZ, index_fits = stage1, inference = "active"),
+    function(v) paste(v$inference, "|", sime_note(v)))
+run("sime(full ratio) falls back to active",
+    sime(sY, sX, sM, sZ, index_fits = stage1, ratio_type = "full"),
+    function(v) paste(v$inference, "|", sime_note(v)))
+run("sime(full ratio, broad) is refused", {
+  e <- tryCatch(sime(sY, sX, sM, sZ, index_fits = stage1, ratio_type = "full",
+                     inference = "broad"), error = function(e) e)
+  if (!inherits(e, "error")) stop("an explicit broad request with the full ratio was accepted")
+  conditionMessage(e)
+}, function(v) substr(v, 1, 60))
+set.seed(3)
+run("sime_index_folds(K=4) + sime_control()",
+    sime_index_folds(sY, sX, sM, sZ, K = 4, descriptive_fit = FALSE,
+                     control = sime_control(outer_rounds = 1)),
+    function(v) paste("fold supports:", paste(lengths(lapply(v$fits, `[[`, "active_set")),
+                                              collapse = ",")))
+set.seed(4)
+run("sime(oracle_set = 1:4)", sime(sY, sX, sM, sZ, oracle_set = 1:4), sime_note)
+run("sime(fixed_theta)",
+    sime(sY, sX, sM, sZ, fixed_theta = c(rep(1, 4), rep(0, p - 4))), sime_note)
+run("print.sime dispatch",
+    utils::capture.output(print(sime_fit)),
+    function(v) trimws(v[1]))
 
 cat("\n== med_methods() / med_internal() ===========================\n")
 run("med_methods()", med_methods(), function(v) paste(length(v), "modules"))

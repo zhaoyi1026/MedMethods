@@ -8,7 +8,7 @@
 # Do not edit by hand -- edit the source files and re-run the build script.
 ##############################################################################
 
-### ---- from multimodal/multimodal_integration-master/PathLasso.R ----
+### ---- from PathLasso.R ----
 #########################################
 # soft-thresholding function
 soft.thred<-function(mu,omega)

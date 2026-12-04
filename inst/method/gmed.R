@@ -8,7 +8,7 @@
 # Do not edit by hand -- edit the source files and re-run the build script.
 ##############################################################################
 
-### ---- from GMed/GMed-main/CAPMediation.R ----
+### ---- from CAPMediation.R ----
 #################################################
 # CAP mediation
 # add random error to mediator model

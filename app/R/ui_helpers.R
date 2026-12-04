@@ -12,12 +12,15 @@ make_param_control <- function(ns, p) {
   inputId <- ns(paste0("param_", p$id))
   lab <- p$label %||% p$id
   help <- p$help
+  # numericInput() wants NA for "no bound"; a NULL bound (min/max left out of
+  # the spec) makes it fail, and with it the whole app at start-up.
   ctrl <- switch(
     p$type %||% "numeric",
     numeric = numericInput(inputId, lab, value = p$default,
-                           min = p$min, max = p$max, step = p$step %||% NA),
+                           min = p$min %||% NA, max = p$max %||% NA,
+                           step = p$step %||% NA),
     integer = numericInput(inputId, lab, value = p$default,
-                           min = p$min, max = p$max, step = 1),
+                           min = p$min %||% NA, max = p$max %||% NA, step = 1),
     select  = selectInput(inputId, lab, choices = p$choices,
                           selected = p$default),
     checkbox = checkboxInput(inputId, lab, value = isTRUE(p$default)),

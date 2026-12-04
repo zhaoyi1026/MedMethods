@@ -8,7 +8,7 @@
 # Do not edit by hand -- edit the source files and re-run the build script.
 ##############################################################################
 
-### ---- from hetero_mediation/V2/HeterMed.R ----
+### ---- from HeterMed.R ----
 #############################
 # method packages
 

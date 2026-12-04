@@ -8,7 +8,7 @@
 # Do not edit by hand -- edit the source files and re-run the build script.
 ##############################################################################
 
-### ---- from spcma/spcma-master/R/BC.CI.R ----
+### ---- from BC.CI.R ----
 BC.CI <-
 function(theta,sims,conf.level=0.95) 
 {
@@ -27,7 +27,7 @@ function(theta,sims,conf.level=0.95)
   return(c(lower, upper))
 }
 
-### ---- from spcma/spcma-master/R/deCor.R ----
+### ---- from deCor.R ----
 deCor <-
 function(X)
 {
@@ -51,7 +51,7 @@ function(X)
   return(Xnew)
 }
 
-### ---- from spcma/spcma-master/R/deCorM.X.R ----
+### ---- from deCorM.X.R ----
 deCorM.X <-
 function(M.tilde,X)
 {
@@ -75,7 +75,7 @@ function(M.tilde,X)
   return(Mnew)
 }
 
-### ---- from spcma/spcma-master/R/mcma_BK.R ----
+### ---- from mcma_BK.R ----
 mcma_BK <-
 function(X,M,Y,sims=1000,boot=TRUE,boot.ci.type=c("bca","perc"),conf.level=0.95,p.adj.method=c("BH","bonferroni","BY"))
 {
@@ -174,7 +174,7 @@ function(X,M,Y,sims=1000,boot=TRUE,boot.ci.type=c("bca","perc"),conf.level=0.95,
   return(re)
 }
 
-### ---- from spcma/spcma-master/R/mcma_PCA.R ----
+### ---- from mcma_PCA.R ----
 mcma_PCA <-
 function(X,M,Y,adaptive=FALSE,var.per=0.8,n.pc=NULL,boot=TRUE,sims=1000,boot.ci.type=c("bca","perc"),conf.level=0.95,p.adj.method=c("BH","bonferroni","BY"))
 {
@@ -214,7 +214,7 @@ function(X,M,Y,adaptive=FALSE,var.per=0.8,n.pc=NULL,boot=TRUE,sims=1000,boot.ci.
   return(re.pc)
 }
 
-### ---- from spcma/spcma-master/R/plot_spcma.R ----
+### ---- from plot_spcma.R ----
 plot_spcma <-
 function(object,plot.coef=c("alpha","beta","IE"),cex.lab=1,cex.axis=1,pt.cex=1,...)
 {
@@ -245,7 +245,7 @@ function(object,plot.coef=c("alpha","beta","IE"),cex.lab=1,cex.axis=1,pt.cex=1,.
   }
 }
 
-### ---- from spcma/spcma-master/R/R2.flasso.R ----
+### ---- from R2.flasso.R ----
 R2.flasso <-
 function(E,U,D=NULL,gamma=0,eps=1e-4,maxsteps=2000,per.jump=0.7)
 {
@@ -317,7 +317,7 @@ function(E,U,D=NULL,gamma=0,eps=1e-4,maxsteps=2000,per.jump=0.7)
   return(re)
 }
 
-### ---- from spcma/spcma-master/R/SPCA.R ----
+### ---- from SPCA.R ----
 SPCA <-
 function(X,M,adaptive=FALSE,var.per=0.8,n.pc=NULL,D=NULL,gamma=0,eps=1e-4,trace=TRUE,maxsteps=2000,lambda.tune=c("R2"),per.jump=0.7)
 {
@@ -376,7 +376,7 @@ function(X,M,adaptive=FALSE,var.per=0.8,n.pc=NULL,D=NULL,gamma=0,eps=1e-4,trace=
   return(re)
 }
 
-### ---- from spcma/spcma-master/R/spcma-internal.R ----
+### ---- from spcma-internal.R ----
 .Random.seed <-
 c(403L, 248L, 538071540L, 1176134445L, 2082784759L, 323466785L, 
 -1179084428L, 1830411057L, 1706295580L, 1110474386L, 1339855211L, 
@@ -504,7 +504,7 @@ c(403L, 248L, 538071540L, 1176134445L, 2082784759L, 323466785L,
 1056607119L, 1930820760L, -1543258749L, -1805147226L, -1883024042L, 
 1991622797L, 747424685L, -1745860526L)
 
-### ---- from spcma/spcma-master/R/spcma.R ----
+### ---- from spcma.R ----
 spcma <-
 function(X,M,Y,adaptive=FALSE,var.per=0.8,n.pc=NULL,D=NULL,gamma=0,eps=1e-4,maxsteps=2000,per.jump=0.7,
                      boot=TRUE,sims=1000,boot.ci.type=c("bca","perc"),conf.level=0.95,

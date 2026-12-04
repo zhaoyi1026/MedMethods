@@ -8,7 +8,7 @@
 # Do not edit by hand -- edit the source files and re-run the build script.
 ##############################################################################
 
-### ---- from cfma/cfma-master/R/BC.CI.R ----
+### ---- from BC.CI.R ----
 BC.CI <-
 function(theta,sims,conf.level=0.95) 
 {
@@ -27,7 +27,7 @@ function(theta,sims,conf.level=0.95)
   return(c(lower, upper))
 }
 
-### ---- from cfma/cfma-master/R/cfma-internal.R ----
+### ---- from cfma-internal.R ----
 .Random.seed <-
 c(403L, 360L, 1132518362L, 861990609L, -788278369L, -1163499403L, 
 207948770L, 1510631621L, -1777181360L, 1314363300L, -694110329L, 
@@ -155,7 +155,7 @@ c(403L, 360L, 1132518362L, 861990609L, -788278369L, -1163499403L,
 -955001853L, -1013522102L, -1838059624L, -67396908L, 1365335583L, 
 539068482L, 1124868714L, 165962543L)
 
-### ---- from cfma/cfma-master/R/design.mat.R ----
+### ---- from design.mat.R ----
 design.mat <-
 function(X,intercept=TRUE)
 {
@@ -197,7 +197,7 @@ function(X,intercept=TRUE)
   return(list(q=q,W=W))
 }
 
-### ---- from cfma/cfma-master/R/designD.mat.R ----
+### ---- from designD.mat.R ----
 designD.mat <-
 function(X,intercept=TRUE,basis1=NULL,Ld2.basis1=NULL,basis2=NULL,Ld2.basis2=NULL,basis.type=c("fourier"),nbasis1=3,nbasis2=3,timeinv=c(0,1),timegrids=NULL,delta.grid=1)
 {
@@ -301,7 +301,7 @@ function(X,intercept=TRUE,basis1=NULL,Ld2.basis1=NULL,basis2=NULL,Ld2.basis2=NUL
   return(list(D=D,U=U,V=V))
 }
 
-### ---- from cfma/cfma-master/R/FDA.concurrent.CV.R ----
+### ---- from FDA.concurrent.CV.R ----
 FDA.concurrent.CV <-
 function(X,Y,intercept=TRUE,basis=NULL,Ld2.basis=NULL,basis.type=c("fourier"),nbasis=3,timeinv=c(0,1),timegrids=NULL,
                             lambda=10^c(seq(-2,1,length.out=20),seq(1,3,length.out=11)[-1]),nfolds=5,verbose=TRUE)
@@ -357,7 +357,7 @@ function(X,Y,intercept=TRUE,basis=NULL,Ld2.basis=NULL,basis.type=c("fourier"),nb
   return(re.fit)
 }
 
-### ---- from cfma/cfma-master/R/FDA.concurrent.R ----
+### ---- from FDA.concurrent.R ----
 FDA.concurrent <-
 function(X,Y,intercept=TRUE,basis=NULL,Ld2.basis=NULL,basis.type=c("fourier"),nbasis=3,timeinv=c(0,1),timegrids=NULL,lambda=0.01)
 {
@@ -447,7 +447,7 @@ function(X,Y,intercept=TRUE,basis=NULL,Ld2.basis=NULL,basis.type=c("fourier"),nb
   return(re)
 }
 
-### ---- from cfma/cfma-master/R/FDA.historical.CV.R ----
+### ---- from FDA.historical.CV.R ----
 FDA.historical.CV <-
 function(X,Y,delta.grid=1,intercept=TRUE,basis1=NULL,Ld2.basis1=NULL,basis2=NULL,Ld2.basis2=NULL,basis.type=c("fourier"),nbasis1=3,nbasis2=3,timeinv=c(0,1),timegrids=NULL,
                             lambda1=10^c(seq(-2,1,length.out=20),seq(1,3,length.out=11)[-1]),lambda2=10^c(seq(-2,1,length.out=20),seq(1,3,length.out=11)[-1]),nfolds=5,verbose=TRUE)
@@ -507,7 +507,7 @@ function(X,Y,delta.grid=1,intercept=TRUE,basis1=NULL,Ld2.basis1=NULL,basis2=NULL
   return(re.fit)
 }
 
-### ---- from cfma/cfma-master/R/FDA.historical.R ----
+### ---- from FDA.historical.R ----
 FDA.historical <-
 function(X,Y,delta.grid=1,intercept=TRUE,basis1=NULL,Ld2.basis1=NULL,basis2=NULL,Ld2.basis2=NULL,basis.type=c("fourier"),
                          nbasis1=3,nbasis2=3,timeinv=c(0,1),timegrids=NULL,lambda1=0.01,lambda2=0.01)
@@ -651,7 +651,7 @@ function(X,Y,delta.grid=1,intercept=TRUE,basis1=NULL,Ld2.basis1=NULL,basis2=NULL
   return(re)
 }
 
-### ---- from cfma/cfma-master/R/FDA.historical2.CV.R ----
+### ---- from FDA.historical2.CV.R ----
 FDA.historical2.CV <-
 function(X1,X2,Y,delta.grid1=1,delta.grid2=1,intercept=TRUE,basis1=NULL,Ld2.basis1=NULL,basis2=NULL,Ld2.basis2=NULL,basis.type=c("fourier"),nbasis1=3,nbasis2=3,timeinv=c(0,1),timegrids=NULL,
                              lambda1=10^c(seq(-2,1,length.out=20),seq(1,3,length.out=11)[-1]),lambda2=10^c(seq(-2,1,length.out=20),seq(1,3,length.out=11)[-1]),nfolds=5,verbose=TRUE)
@@ -729,7 +729,7 @@ function(X1,X2,Y,delta.grid1=1,delta.grid2=1,intercept=TRUE,basis1=NULL,Ld2.basi
   return(re.fit)
 }
 
-### ---- from cfma/cfma-master/R/FDA.historical2.R ----
+### ---- from FDA.historical2.R ----
 FDA.historical2 <-
 function(X1,X2,Y,delta.grid1=1,delta.grid2=1,intercept=TRUE,basis1=NULL,Ld2.basis1=NULL,basis2=NULL,Ld2.basis2=NULL,basis.type=c("fourier"),
                           nbasis1=3,nbasis2=3,timeinv=c(0,1),timegrids=NULL,lambda1=0.01,lambda2=0.01)
@@ -966,7 +966,7 @@ function(X1,X2,Y,delta.grid1=1,delta.grid2=1,intercept=TRUE,basis1=NULL,Ld2.basi
   return(re)
 }
 
-### ---- from cfma/cfma-master/R/FMA.concurrent.boot.R ----
+### ---- from FMA.concurrent.boot.R ----
 FMA.concurrent.boot <-
 function(Z,M,Y,intercept=TRUE,basis=NULL,Ld2.basis=NULL,basis.type=c("fourier"),nbasis=3,timeinv=c(0,1),timegrids=NULL,lambda.m=0.01,lambda.y=0.01,
                               sims=1000,boot=TRUE,boot.ci.type=c("bca","perc"),conf.level=0.95,verbose=TRUE)
@@ -1076,7 +1076,7 @@ function(Z,M,Y,intercept=TRUE,basis=NULL,Ld2.basis=NULL,basis.type=c("fourier"),
   }
 }
 
-### ---- from cfma/cfma-master/R/FMA.concurrent.CV.boot.R ----
+### ---- from FMA.concurrent.CV.boot.R ----
 FMA.concurrent.CV.boot <-
 function(Z,M,Y,intercept=TRUE,basis=NULL,Ld2.basis=NULL,basis.type=c("fourier"),nbasis=3,timeinv=c(0,1),timegrids=NULL,
                                  lambda=10^c(seq(-2,1,length.out=20),seq(1,3,length.out=11)[-1]),nfolds=5,
@@ -1189,7 +1189,7 @@ function(Z,M,Y,intercept=TRUE,basis=NULL,Ld2.basis=NULL,basis.type=c("fourier"),
   }
 }
 
-### ---- from cfma/cfma-master/R/FMA.concurrent.CV.R ----
+### ---- from FMA.concurrent.CV.R ----
 FMA.concurrent.CV <-
 function(Z,M,Y,intercept=TRUE,basis=NULL,Ld2.basis=NULL,basis.type=c("fourier"),nbasis=3,timeinv=c(0,1),timegrids=NULL,
                             lambda=NULL,nfolds=5)
@@ -1303,7 +1303,7 @@ function(Z,M,Y,intercept=TRUE,basis=NULL,Ld2.basis=NULL,basis.type=c("fourier"),
   return(re)
 }
 
-### ---- from cfma/cfma-master/R/FMA.concurrent.R ----
+### ---- from FMA.concurrent.R ----
 FMA.concurrent <-
 function(Z,M,Y,intercept=TRUE,basis=NULL,Ld2.basis=NULL,basis.type=c("fourier"),nbasis=3,timeinv=c(0,1),timegrids=NULL,lambda.m=0.01,lambda.y=0.01)
 {
@@ -1409,7 +1409,7 @@ function(Z,M,Y,intercept=TRUE,basis=NULL,Ld2.basis=NULL,basis.type=c("fourier"),
   return(re)
 }
 
-### ---- from cfma/cfma-master/R/FMA.historical.boot.R ----
+### ---- from FMA.historical.boot.R ----
 FMA.historical.boot <-
 function(Z,M,Y,delta.grid1=1,delta.grid2=1,delta.grid3=1,intercept=TRUE,basis1=NULL,Ld2.basis1=NULL,basis2=NULL,Ld2.basis2=NULL,basis.type=c("fourier"),
                                nbasis1=3,nbasis2=3,timeinv=c(0,1),timegrids=NULL,lambda1.m=0.01,lambda2.m=0.01,lambda1.y=0.01,lambda2.y=0.01,
@@ -1553,7 +1553,7 @@ function(Z,M,Y,delta.grid1=1,delta.grid2=1,delta.grid3=1,intercept=TRUE,basis1=N
   }
 }
 
-### ---- from cfma/cfma-master/R/FMA.historical.CV.R ----
+### ---- from FMA.historical.CV.R ----
 FMA.historical.CV <-
 function(Z,M,Y,delta.grid1=1,delta.grid2=1,delta.grid3=1,intercept=TRUE,basis1=NULL,Ld2.basis1=NULL,basis2=NULL,Ld2.basis2=NULL,basis.type=c("fourier"),
                              nbasis1=3,nbasis2=3,timeinv=c(0,1),timegrids=NULL,
@@ -1712,7 +1712,7 @@ function(Z,M,Y,delta.grid1=1,delta.grid2=1,delta.grid3=1,intercept=TRUE,basis1=N
   return(re)
 }
 
-### ---- from cfma/cfma-master/R/FMA.historical.R ----
+### ---- from FMA.historical.R ----
 FMA.historical <-
 function(Z,M,Y,delta.grid1=1,delta.grid2=1,delta.grid3=1,intercept=TRUE,basis1=NULL,Ld2.basis1=NULL,basis2=NULL,Ld2.basis2=NULL,basis.type=c("fourier"),
                           nbasis1=3,nbasis2=3,timeinv=c(0,1),timegrids=NULL,lambda1.m=0.01,lambda2.m=0.01,lambda1.y=0.01,lambda2.y=0.01)
@@ -1857,7 +1857,7 @@ function(Z,M,Y,delta.grid1=1,delta.grid2=1,delta.grid3=1,intercept=TRUE,basis1=N
   return(re)
 }
 
-### ---- from cfma/cfma-master/R/fourier.basis.R ----
+### ---- from fourier.basis.R ----
 fourier.basis <-
 function(timeinv=c(0,1),ntp,nbasis=3)
 {
@@ -1881,7 +1881,7 @@ function(timeinv=c(0,1),ntp,nbasis=3)
   return(basis)
 }
 
-### ---- from cfma/cfma-master/R/int.func.R ----
+### ---- from int.func.R ----
 int.func <-
 function(x,timeinv=c(0,1),timegrids=NULL)
 {
@@ -1913,7 +1913,7 @@ function(x,timeinv=c(0,1),timegrids=NULL)
   return(int)
 }
 
-### ---- from cfma/cfma-master/R/Ld2.fourier.R ----
+### ---- from Ld2.fourier.R ----
 Ld2.fourier <-
 function(timeinv=c(0,1),ntp,nbasis=3)
 {

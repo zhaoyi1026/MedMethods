@@ -8,7 +8,7 @@
 # Do not edit by hand -- edit the source files and re-run the build script.
 ##############################################################################
 
-### ---- from macc/macc/R/cma.delta.lm.HL.R ----
+### ---- from cma.delta.lm.HL.R ----
 cma.delta.lm.HL <-
 function(dat,delta,max.itr=500,tol=1e-4,error.indep=FALSE,error.var.equal=FALSE,Sigma.update=FALSE,
                           var.constraint=FALSE)
@@ -17,7 +17,7 @@ function(dat,delta,max.itr=500,tol=1e-4,error.indep=FALSE,error.var.equal=FALSE,
   return(re$HL)
 }
 
-### ---- from macc/macc/R/cma.delta.lm.R ----
+### ---- from cma.delta.lm.R ----
 cma.delta.lm <-
 function(dat,delta=0,max.itr=500,tol=1e-4,error.indep=FALSE,error.var.equal=FALSE,Sigma.update=FALSE,
                        var.constraint=FALSE)
@@ -264,7 +264,7 @@ function(dat,delta=0,max.itr=500,tol=1e-4,error.indep=FALSE,error.var.equal=FALS
   return(re)
 }
 
-### ---- from macc/macc/R/cma.h.R ----
+### ---- from cma.h.R ----
 cma.h <-
 function(dat,delta=0,A.ik,B.ik,C.ik,b,u,Phi,Lambda,random.indep=TRUE,u.int=FALSE,Sigma.update=FALSE)
 {
@@ -339,7 +339,7 @@ function(dat,delta=0,A.ik,B.ik,C.ik,b,u,Phi,Lambda,random.indep=TRUE,u.int=FALSE
   return(re)
 }
 
-### ---- from macc/macc/R/cma.lm.h.R ----
+### ---- from cma.lm.h.R ----
 cma.lm.h <-
 function(dat,delta=0,A.i,B.i,C.i,b,Lambda,Sigma.update=FALSE)
 {
@@ -388,7 +388,7 @@ function(dat,delta=0,A.i,B.i,C.i,b,Lambda,Sigma.update=FALSE)
   return(re)
 }
 
-### ---- from macc/macc/R/cma.lm.R ----
+### ---- from cma.lm.R ----
 cma.lm <-
 function(dat,model.type=c("single","multilevel"),method=c("HL","TS","HL-TS"),delta=NULL,sens.plot=FALSE,
                  interval=c(-0.9,0.9),tol=1e-4,max.itr=500,conf.level=0.95,
@@ -455,7 +455,7 @@ function(dat,model.type=c("single","multilevel"),method=c("HL","TS","HL-TS"),del
   return(re)
 }
 
-### ---- from macc/macc/R/cma.lm.ts.R ----
+### ---- from cma.lm.ts.R ----
 cma.lm.ts <-
 function(dat,Sigma.update=FALSE)
 {
@@ -535,7 +535,7 @@ function(dat,Sigma.update=FALSE)
   return(re)
 }
 
-### ---- from macc/macc/R/cma.mix.R ----
+### ---- from cma.mix.R ----
 cma.mix <-
 function(dat,model.type=c("single","multilevel"),method=c("HL","TS","HL-TS"),delta=NULL,sens.plot=FALSE,
                   interval=c(-0.90,0.90),tol=10e-4,max.itr=50,conf.level=0.95,optimizer=c("bobyqa","Nelder_Mead","optimx"),
@@ -619,7 +619,7 @@ function(dat,model.type=c("single","multilevel"),method=c("HL","TS","HL-TS"),del
   }
 }
 
-### ---- from macc/macc/R/cma.uni.delta.R ----
+### ---- from cma.uni.delta.R ----
 cma.uni.delta <-
 function(dat,delta=0,conf.level=0.95)
 {
@@ -700,7 +700,7 @@ function(dat,delta=0,conf.level=0.95)
   return(re)
 }
 
-### ---- from macc/macc/R/cma.uni.mix.dhl.R ----
+### ---- from cma.uni.mix.dhl.R ----
 cma.uni.mix.dhl <-
 function(dat,delta,tol=10e-4,max.itr=50,alpha=0.05,optimizer=c("bobyqa","Nelder_Mead","optimx"),
                           mix.pkg=c("lme4","nlme"),random.indep=TRUE,random.var.equal=TRUE,u.int=FALSE,
@@ -725,7 +725,7 @@ function(dat,delta,tol=10e-4,max.itr=50,alpha=0.05,optimizer=c("bobyqa","Nelder_
   }
 }
 
-### ---- from macc/macc/R/cma.uni.mix.hl.R ----
+### ---- from cma.uni.mix.hl.R ----
 cma.uni.mix.hl <-
 function(dat,delta,tol=1e-4,max.itr=50,alpha=0.05,random.indep=TRUE,optimizer=c("bobyqa","Nelder_Mead","optimx"),
                          mix.pkg=c("lme4","nlme"),random.var.equal=TRUE,u.int=FALSE,Sigma.update=FALSE,var.constraint=FALSE,
@@ -1568,7 +1568,7 @@ function(dat,delta,tol=1e-4,max.itr=50,alpha=0.05,random.indep=TRUE,optimizer=c(
   return(re)
 }
 
-### ---- from macc/macc/R/cma.uni.mix.R ----
+### ---- from cma.uni.mix.R ----
 cma.uni.mix <-
 function(dat,delta=0,conf.level=0.95,optimizer=c("bobyqa","Nelder_Mead","optimx"),
                       mix.pkg=c("lme4","nlme"),random.indep=FALSE,random.var.equal=TRUE,u.int=FALSE)
@@ -1875,7 +1875,7 @@ function(dat,delta=0,conf.level=0.95,optimizer=c("bobyqa","Nelder_Mead","optimx"
   return(re)
 }
 
-### ---- from macc/macc/R/cma.uni.plot.R ----
+### ---- from cma.uni.plot.R ----
 cma.uni.plot <-
 function(re.cma.sens,re.cma=NULL,delta=NULL,legend.pos="topright",xlab=expression(delta),ylab=expression(hat(AB)),
                        cex.lab=1,cex.axis=1,lgd.cex=1,lgd.pt.cex=1,plot.delta0=TRUE,...)
@@ -1953,7 +1953,7 @@ function(re.cma.sens,re.cma=NULL,delta=NULL,legend.pos="topright",xlab=expressio
   }
 }
 
-### ---- from macc/macc/R/cma.uni.sens.R ----
+### ---- from cma.uni.sens.R ----
 cma.uni.sens <-
 function(dat,delta=seq(-1,1,by=0.01),conf.level=0.95)
 {
@@ -1983,7 +1983,7 @@ function(dat,delta=seq(-1,1,by=0.01),conf.level=0.95)
   return(list(Coefficients=cbind(delta=dt,Coe),Covariance=cbind(Sp,delta=dt)))
 }
 
-### ---- from macc/macc/R/macc-internal.R ----
+### ---- from macc-internal.R ----
 .Random.seed <-
 c(403L, 176L, -1544986965L, 1967274764L, 1370809523L, -1074270084L, 
 1272176128L, 1030583483L, -1010711648L, 1059138151L, -483154787L, 
@@ -2111,7 +2111,7 @@ c(403L, 176L, -1544986965L, 1967274764L, 1370809523L, -1074270084L,
 1584908448L, 1176587625L, -1188822263L, -112187552L, -1872452398L, 
 -1511561787L, -817570247L, -1310399423L, 1341366807L)
 
-### ---- from macc/macc/R/macc.R ----
+### ---- from macc.R ----
 macc <-
 function(dat,model.type=c("single","multilevel","twolevel"),method=c("HL","TS","HL-TS"),
                delta=NULL,interval=c(-0.90,0.90),tol=10e-4,max.itr=500,conf.level=0.95,
@@ -2258,7 +2258,7 @@ function(dat,model.type=c("single","multilevel","twolevel"),method=c("HL","TS","
   }
 }
 
-### ---- from macc/macc/R/sim.data.multi.R ----
+### ---- from sim.data.multi.R ----
 sim.data.multi <-
 function(Z.list,N,K=1,Theta,Sigma,Psi=diag(rep(1,3)),Lambda=diag(rep(1,3)))
 {
@@ -2331,7 +2331,7 @@ function(Z.list,N,K=1,Theta,Sigma,Psi=diag(rep(1,3)),Lambda=diag(rep(1,3)))
   return(re)
 }
 
-### ---- from macc/macc/R/sim.data.single.R ----
+### ---- from sim.data.single.R ----
 sim.data.single <-
 function(Z,Theta,Sigma)
 {

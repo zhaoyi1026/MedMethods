@@ -169,4 +169,20 @@ if (inherits(fit, "efail")) rep2("FAIL", fit) else {
   rep2("mean NIE est / true", paste(f(mean(ite[, "NIE"])), "/",
                                     f(mean(d$truth$NIE))))
 }
+for (lk in c("sin", "linear")) {
+  sec(sprintf("sime_example (%s link)", lk))
+  d <- sime_example(link = lk)
+  set.seed(1)
+  fit <- quiet(sime(d$Y, d$X, d$M, d$Z))          # default inference = "broad"
+  if (inherits(fit, "efail")) rep2("FAIL", fit) else {
+    ci <- function(x) sprintf("[%s, %s]", f(x[1]), f(x[2]))
+    rep2(sprintf("NDE (true %.3f)", d$truth$NDE), paste(f(fit$NDE), ci(fit$ci_NDE)))
+    rep2(sprintf("NIE (true %.3f)", d$truth$NIE), paste(f(fit$NIE), ci(fit$ci_NIE)))
+    rep2(sprintf("TE  (true %.3f)", d$truth$TE),  paste(f(fit$TE),  ci(fit$ci_TE)))
+    rep2("selected in every fold", paste(which(fit$selection_frequency == 1), collapse = " "))
+    rep2("index cos (full / folds)",
+         f(c(abscos(fit$theta, d$truth$theta),
+             mean(apply(fit$theta_folds, 2, abscos, b = d$truth$theta)))))
+  }
+}
 cat("\nDONE\n")

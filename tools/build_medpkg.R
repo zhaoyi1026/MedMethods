@@ -63,10 +63,13 @@ METHODS <- list(
   ),
   heteromed = list(
     title = "Heterogeneous mediation effects",
-    # V2 is the author's corrected source: it drops the six spurious sqrt() calls
-    # that had been applied to already-computed standard errors in fit.inf.OLS.
-    # No assembly patch is needed -- see the guard below.
+    # The standard-error handling of fit.inf.OLS is checked by the guard below.
     files = "hetero_mediation/V2/HeterMed.R"
+  ),
+  hdmediatorsi = list(
+    title = "Sparse single-index mediation with high-dimensional mediators (SIME)",
+    # mediationSI.R is self-contained.
+    files = "HDMediatorSI/V4/mediationSI.R"
   )
 )
 
@@ -92,7 +95,7 @@ collect <- function(spec) {
   out <- character(0)
   for (f in files) {
     out <- c(out,
-             sprintf("### ---- from %s ----", sub(paste0("^", ROOT, "/"), "", f)),
+             sprintf("### ---- from %s ----", basename(f)),
              strip_loaders(readLines(f, warn = FALSE)),
              "")
   }
@@ -192,25 +195,15 @@ patch_pathwaylasso <- function(lines) {
 }
 
 ##############################################################################
-# heteromed guard (was an assembly patch until hetero_mediation/V2 landed).
+# heteromed guard.
 #
-# fit.inf.OLS() used to apply sqrt() TWICE to the coefficient standard errors:
-# it computes
-#     vecTheta.se <- sqrt(diag(cov.vecTheta))   # already standard errors
+# fit.inf.OLS() computes
+#     vecTheta.se <- sqrt(diag(cov.vecTheta))   # standard errors
 #     Theta.se    <- matrix(vecTheta.se, ncol = 2)
-# and then built every coefficient table with `SE = sqrt(Theta.se[...])` -- the
-# square root of a standard error. That inflated every SE, z-value, p-value and
-# CI in the alpha/beta/gamma tables.
-#
-# Confirmed empirically two ways on hetermed_example():
-#   (a) the reported SE scaled as n^(-1/4), not n^(-1/2): the ratio
-#       SE(n=600)/SE(n=2400) was 1.42, whereas a correct SE gives 2.00;
-#   (b) the SQUARE of the reported SE matched the Monte Carlo SD of alpha1-hat
-#       over 300 replicates, while the reported SE itself was ~7x too large.
-#
-# The correction now lives in the method source (V2), so instead of patching we
-# assert it is present -- this fails loudly if the manifest is ever pointed back
-# at an uncorrected file.
+# so its coefficient tables must use Theta.se itself as the standard error. A
+# table built with `SE = sqrt(Theta.se[...])` would report the square root of a
+# standard error and inflate every SE, z-value, p-value and CI in the
+# alpha/beta/gamma tables. The guard stops the build if the source does that.
 ##############################################################################
 check_heteromed <- function(lines) {
   bad <- grep("SE=sqrt(Theta.se[", lines, fixed = TRUE)
@@ -220,8 +213,7 @@ check_heteromed <- function(lines) {
          "). Point the manifest at hetero_mediation/V2/HeterMed.R.")
   # Count only the ANALYTIC tables, i.e. the ones built from Theta.se in
   # fit.inf.OLS. fit.inf.genlasso has six more coefficient tables whose SEs are
-  # bootstrap SDs (`SE = apply(..., sd)`); those never had the sqrt problem and
-  # must not be counted here.
+  # bootstrap SDs (`SE = apply(..., sd)`); those are not counted here.
   n_tab <- length(grep("\\.out<-data\\.frame\\(Estimate=.*SE=\\(?Theta\\.se\\[", lines))
   if (n_tab != 6L)
     stop("heteromed: expected 6 analytic (Theta.se-based) coefficient-table ",
@@ -368,7 +360,16 @@ API <- list(
   list("hetermed_inf",      "heteromed",    "med.inter.inf",
        "Inference for hetermed()"),
   list("hetermed_ite",      "heteromed",    "med.inter.ITE",
-       "Individual treatment/mediation effects from hetermed() parameters")
+       "Individual treatment/mediation effects from hetermed() parameters"),
+  # sparse single-index mediation (SIME) ----------------------------------
+  list("sime",              "hdmediatorsi", "sime",
+       "Sparse single-index mediation estimator for high-dimensional mediators"),
+  list("sime_control",      "hdmediatorsi", "sime_control",
+       "Index-estimation and numerical settings for sime()"),
+  list("sime_broad_control", "hdmediatorsi", "sime_broad_control",
+       "Settings of the combined link-refit and broader-correction inference of sime()"),
+  list("sime_index_folds",  "hdmediatorsi", "sime_index_folds",
+       "Cross-fitted sparse index estimation (Stage 1 of sime()), reusable across fits")
 )
 
 # --- load the assembled modules so we can read real formals ----------------

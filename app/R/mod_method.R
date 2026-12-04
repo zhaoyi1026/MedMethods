@@ -7,7 +7,7 @@
 #   - Results             : standardized tables + plots from the method spec
 #
 # Because everything is driven by the method `spec`, the same module powers all
-# ten mediation methods.
+# mediation methods.
 # =============================================================================
 
 methodUI <- function(id, spec) {

@@ -500,3 +500,64 @@ hetermed_ite <- function(X, Z, alpha0, alpha1, beta0, beta1, gamma0, gamma1) {
   .med_call("heteromed", "med.inter.ITE", match.call(), parent.frame())
 }
 
+#' Sparse single-index mediation estimator for high-dimensional mediators
+#'
+#' Wrapper for `sime()` in the `hdmediatorsi` method module.
+#'
+#' @param ... Passed to the implementation; see `med_internal("hdmediatorsi", "sime")`.
+#' @return The value of `hdmediatorsi::sime()`.
+#' @export
+sime <- function(Y, X, M, Z, K = 5, ratio_type = c("index", "full"), covariance = NULL,
+                 cov_lambda = 0.1, augment = TRUE, oracle_set = NULL, fixed_theta = NULL,
+                 trim = 0.01, folds = NULL, index_fits = NULL, descriptive_fit = TRUE,
+                 control = sime_control(), verbose = FALSE,
+                 inference = c("broad", "active"), broad_control = sime_broad_control()) {
+  .med_call("hdmediatorsi", "sime", match.call(), parent.frame())
+}
+
+#' Index-estimation and numerical settings for sime()
+#'
+#' Wrapper for `sime_control()` in the `hdmediatorsi` method module.
+#'
+#' @param ... Passed to the implementation; see `med_internal("hdmediatorsi", "sime_control")`.
+#' @return The value of `hdmediatorsi::sime_control()`.
+#' @export
+sime_control <- function(standardize = TRUE, n_knots = NULL, knot_boundary = 2.5,
+                         kappa = NULL, gcv_gamma = 1, outer_rounds = 2,
+                         screen_max_iter = 20, screen_tol = 1e-04, screen_nfolds = 5,
+                         screen_max = NULL, scad_scale = c("curvature", "variance"),
+                         mu = NULL, mu_factor = 1, mu_scale = c("score", "none"),
+                         scad_a = 3.7, starts = c("wla", "linear"), opt_max_iter = 500,
+                         opt_tol = 1e-07, grid_min = 1001, grid_rate = 100, grid_tail = 6,
+                         gradient_points = 2000) {
+  .med_call("hdmediatorsi", "sime_control", match.call(), parent.frame())
+}
+
+#' Settings of the combined link-refit and broader-correction inference of sime()
+#'
+#' Wrapper for `sime_broad_control()` in the `hdmediatorsi` method module.
+#'
+#' @param ... Passed to the implementation; see `med_internal("hdmediatorsi", "sime_broad_control")`.
+#' @return The value of `hdmediatorsi::sime_broad_control()`.
+#' @export
+sime_broad_control <- function(relink = c("1se", "none"), kappa_folds = 5, kappa_se = 1,
+                               broad = c("all", "screened", "score"), broad_max = NULL,
+                               penalty = c("lasso", "ridge"), lambda = NULL, relax = TRUE,
+                               penalize_active = FALSE, max_selected = NULL, nlambda = 15,
+                               lambda_ratio = 0.5, lambda_folds = 5) {
+  .med_call("hdmediatorsi", "sime_broad_control", match.call(), parent.frame())
+}
+
+#' Cross-fitted sparse index estimation (Stage 1 of sime()), reusable across fits
+#'
+#' Wrapper for `sime_index_folds()` in the `hdmediatorsi` method module.
+#'
+#' @param ... Passed to the implementation; see `med_internal("hdmediatorsi", "sime_index_folds")`.
+#' @return The value of `hdmediatorsi::sime_index_folds()`.
+#' @export
+sime_index_folds <- function(Y, X, M, Z, K = 5, folds = NULL, oracle_set = NULL,
+                             fixed_theta = NULL, descriptive_fit = TRUE,
+                             control = sime_control(), verbose = FALSE) {
+  .med_call("hdmediatorsi", "sime_index_folds", match.call(), parent.frame())
+}
+

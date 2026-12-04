@@ -65,7 +65,9 @@ MED_FAMILY <- list(
   list(id = "gmed",        name = "GMed",
        desc = "Mediation with a graph (covariance-matrix) mediator."),
   list(id = "hetermed",    name = "HeterMed",
-       desc = "Heterogeneous mediation: moderated a- and b-paths give subject-specific indirect effects.")
+       desc = "Heterogeneous mediation: moderated a- and b-paths give subject-specific indirect effects."),
+  list(id = "sime",        name = "SIME",
+       desc = "Joint natural direct and indirect effects through many mediators, which act on the outcome through one sparse index with an unknown smooth link.")
 )
 
 # =============================================================================

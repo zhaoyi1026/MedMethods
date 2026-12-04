@@ -48,6 +48,11 @@ export(hetermed)
 export(hetermed_inf)
 export(hetermed_ite)
 
+export(sime)
+export(sime_control)
+export(sime_broad_control)
+export(sime_index_folds)
+
 export(med_methods)
 export(med_internal)
 
@@ -62,6 +67,10 @@ export(hdmediation_example)
 export(pcma_example)
 export(gmed_example)
 export(hetermed_example)
+export(sime_example)
+
+# --- S3 methods defined inside a method module (see R/zzz.R) -----------------
+S3method(print, sime)
 
 # --- imports ----------------------------------------------------------------
 # Resolved for the method modules, which are sourced into private environments
@@ -78,11 +87,13 @@ importFrom("lme4", "lmer", "lmerControl")
 importFrom("car", "Anova")
 
 importFrom("genlasso", "genlasso", "fusedlasso", "fusedlasso1d")
-importFrom("glmnet", "glmnet")
+importFrom("glmnet", "glmnet", "cv.glmnet")
+importFrom("splines", "splineDesign")
 importFrom("mediation", "mediate")
 
-importFrom("stats", "coef", "confint", "cov", "lm", "logLik", "optimize",
-           "p.adjust", "pnorm", "qnorm", "quantile", "rnorm", "sd", "uniroot",
-           "update", "var")
+importFrom("stats", "approx", "binomial", "coef", "confint", "cov", "dnorm",
+           "fitted", "glm", "lm", "lm.fit", "logLik", "optim", "optimize",
+           "p.adjust", "pnorm", "predict", "qnorm", "quantile", "rnorm", "sd",
+           "uniroot", "update", "var")
 importFrom("graphics", "abline", "axis", "legend", "lines", "par", "points",
            "polygon")

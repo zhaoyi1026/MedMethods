@@ -8,7 +8,7 @@
 # Do not edit by hand -- edit the source files and re-run the build script.
 ##############################################################################
 
-### ---- from gma/gma/R/cma.delta.ts.arp.error.lm.HL.R ----
+### ---- from cma.delta.ts.arp.error.lm.HL.R ----
 cma.delta.ts.arp.error.lm.HL <-
 function(dat,delta=0,p=1,max.itr=500,tol=1e-4,error.indep=FALSE,error.var.equal=FALSE,Sigma.update=FALSE,
                                        var.constraint=FALSE)
@@ -17,7 +17,7 @@ function(dat,delta=0,p=1,max.itr=500,tol=1e-4,error.indep=FALSE,error.var.equal=
   return(re$HL)
 }
 
-### ---- from gma/gma/R/cma.delta.ts.arp.error.lm.R ----
+### ---- from cma.delta.ts.arp.error.lm.R ----
 cma.delta.ts.arp.error.lm <-
 function(dat,delta=0,p=1,max.itr=500,tol=1e-4,error.indep=FALSE,error.var.equal=FALSE,
                                     Sigma.update=FALSE,var.constraint=FALSE)
@@ -323,7 +323,7 @@ function(dat,delta=0,p=1,max.itr=500,tol=1e-4,error.indep=FALSE,error.var.equal=
   return(re)
 }
 
-### ---- from gma/gma/R/cma.delta.ts.arp.error.lm.ts.logLik.R ----
+### ---- from cma.delta.ts.arp.error.lm.ts.logLik.R ----
 cma.delta.ts.arp.error.lm.ts.logLik <-
 function(dat,delta=0,p=p,error.indep=FALSE,error.var.equal=FALSE)
 {
@@ -331,7 +331,7 @@ function(dat,delta=0,p=p,error.indep=FALSE,error.var.equal=FALSE)
   return(re$logLik.lm)
 }
 
-### ---- from gma/gma/R/cma.delta.ts.arp.error.lm.ts.R ----
+### ---- from cma.delta.ts.arp.error.lm.ts.R ----
 cma.delta.ts.arp.error.lm.ts <-
 function(dat,delta=0,p=1,error.indep=FALSE,error.var.equal=FALSE)
 {
@@ -434,7 +434,7 @@ function(dat,delta=0,p=1,error.indep=FALSE,error.var.equal=FALSE)
   return(re)
 }
 
-### ---- from gma/gma/R/cma.ts.arp.error.lm.h.R ----
+### ---- from cma.ts.arp.error.lm.h.R ----
 cma.ts.arp.error.lm.h <-
 function(dat,delta=0,Ai,Bi,Ci,Wi,b,Lambda,p=NULL,Sigma.update=FALSE)
 {
@@ -519,7 +519,7 @@ function(dat,delta=0,Ai,Bi,Ci,Wi,b,Lambda,p=NULL,Sigma.update=FALSE)
   return(re)
 }
 
-### ---- from gma/gma/R/cma.uni.delta.ts.arp.error.R ----
+### ---- from cma.uni.delta.ts.arp.error.R ----
 cma.uni.delta.ts.arp.error <-
 function(dat,delta=0,p=1,conf.level=0.95,var.asmp=TRUE)
 {
@@ -682,7 +682,7 @@ function(dat,delta=0,p=1,conf.level=0.95,var.asmp=TRUE)
   return(re)
 }
 
-### ---- from gma/gma/R/cma.uni.plot.ts.arp.error.R ----
+### ---- from cma.uni.plot.ts.arp.error.R ----
 cma.uni.plot.ts.arp.error <-
 function(re.cma.sens,re.cma=NULL,delta=NULL,legend.pos="topright",
                                     xlab=expression(delta),ylab=expression(hat(AB)),
@@ -761,7 +761,7 @@ function(re.cma.sens,re.cma=NULL,delta=NULL,legend.pos="topright",
     }
 }
 
-### ---- from gma/gma/R/cma.uni.sens.ts.arp.error.R ----
+### ---- from cma.uni.sens.ts.arp.error.R ----
 cma.uni.sens.ts.arp.error <-
 function(dat,delta=seq(-1,1,by=0.01),p=1,conf.level=0.95,var.asmp=TRUE)
 {
@@ -792,7 +792,7 @@ function(dat,delta=seq(-1,1,by=0.01),p=1,conf.level=0.95,var.asmp=TRUE)
   return(list(coefficients=cbind(delta=dt,Coe),Sigma=cbind(Sp,delta=dt),W=Wmat))
 }
 
-### ---- from gma/gma/R/cma.uni.ts.arp.error.ll.R ----
+### ---- from cma.uni.ts.arp.error.ll.R ----
 cma.uni.ts.arp.error.ll <-
 function(dat,Theta,W,Sigma,p=NULL)
 {
@@ -848,7 +848,7 @@ function(dat,Theta,W,Sigma,p=NULL)
   return(ll)
 }
 
-### ---- from gma/gma/R/gma-internal.R ----
+### ---- from gma-internal.R ----
 .Random.seed <-
 c(403L, 408L, -1017079477L, 2059942818L, 533275634L, -2135981122L, 
 -318880162L, 1906218233L, 271789403L, 1636142624L, -108752961L, 
@@ -977,7 +977,7 @@ c(403L, 408L, -1017079477L, 2059942818L, 533275634L, -2135981122L,
 1057499036L, -1808541013L, -544963810L, 1046683335L, -1090803001L
 )
 
-### ---- from gma/gma/R/gma.R ----
+### ---- from gma.R ----
 gma <-
 function(dat,model.type=c("single","twolevel"),method=c("HL","TS","HL-TS"),delta=NULL,p=1,
               single.var.asmp=TRUE,sens.plot=FALSE,sens.delta=seq(-1,1,by=0.01),legend.pos="topright",
@@ -1064,7 +1064,7 @@ function(dat,model.type=c("single","twolevel"),method=c("HL","TS","HL-TS"),delta
   return(re)
 }
 
-### ---- from gma/gma/R/sim.data.ts.single.R ----
+### ---- from sim.data.ts.single.R ----
 sim.data.ts.single <-
 function(n,Z,A,B,C,Sigma,W,Delta=NULL,p=NULL,nburn=100)
 {
@@ -1123,7 +1123,7 @@ function(n,Z,A,B,C,Sigma,W,Delta=NULL,p=NULL,nburn=100)
   return(re)
 }
 
-### ---- from gma/gma/R/sim.data.ts.two.R ----
+### ---- from sim.data.ts.two.R ----
 sim.data.ts.two <-
 function(Z.list,N,theta,Sigma,W,Delta=NULL,p=NULL,Lambda=diag(rep(1,3)),nburn=100)
 {

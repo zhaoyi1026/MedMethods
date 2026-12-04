@@ -8,7 +8,7 @@
 # Do not edit by hand -- edit the source files and re-run the build script.
 ##############################################################################
 
-### ---- from HDExposureMediator/HDExposureMediator-main/HD-CauseMediation.R ----
+### ---- from HD-CauseMediation.R ----
 #################################
 # Mediation
 # High-dimensional exposure

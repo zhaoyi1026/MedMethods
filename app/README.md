@@ -49,6 +49,7 @@ No compilation is needed — `MedMethods` is pure R.
 | cfma | Causal functional mediation | three `N × T` curve matrices (`Z`, `M`, `Y`) |
 | GMed | Graph (covariance) mediator | a list of `T_i × p` matrices, `n × nX` exposures, outcome |
 | HeterMed | Heterogeneous mediation effects | treatment coded ±1, mediator, outcome, `n × p` moderators |
+| SIME | Sparse single-index mediation, joint natural effects | outcome, treatment coded 0/1, `n × p` candidate mediators, `n × q` covariates |
 
 ## Using your own data
 
@@ -94,6 +95,11 @@ exactly the shape the upload expects, so you can open one and match its structur
   subject sample size, improving as `T_i` grows. Use the bootstrap for inference.
 - **`PCMA` / `spcma` / `GMed`:** projections are identified only up to sign, so
   the truth comparisons use absolute cosine similarity.
+- **`SIME`:** the folds and the inner cross-validations are random, so the page
+  takes a seed; try a few. The index weights shown come from a separate
+  full-sample fit and are descriptive -- the effects use the fold-specific
+  indices. A nonzero weight places a mediator in the outcome index; it is not
+  a mediator-specific indirect effect.
 
 ## Adding a method
 
@@ -137,4 +143,4 @@ For every plugin this runs `example()` → `run()` (with the declared parameter
 defaults) → `summarize()` → `plots()`, and round-trips the example through
 `export_example()` → `parse()` so the upload path is exercised with data of
 exactly the advertised shape. It prints each method's truth-vs-estimate table.
-All ten pass.
+All eleven pass.

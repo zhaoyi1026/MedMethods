@@ -164,5 +164,52 @@ graphics::legend("topright", c("mean (est)", "mean (true)"), bty = "n",
 grDevices::dev.off()
 cat("done\n")
 
+## ----------------------------------------------------------------- sime -----
+cat("sime.png ... ")
+d   <- sime_example()
+set.seed(1)
+fit <- quiet(sime(d$Y, d$X, d$M, d$Z))            # default inference = "broad"
+png_open("sime.png", 1800, 620)
+graphics::par(mfrow = c(1, 3), mar = c(4, 4, 3, 1))
+# (1) effects with 95% intervals against the truth
+est <- c(fit$NDE, fit$NIE, fit$TE); tru <- c(d$truth$NDE, d$truth$NIE, d$truth$TE)
+lo  <- c(fit$ci_NDE[1], fit$ci_NIE[1], fit$ci_TE[1])
+hi  <- c(fit$ci_NDE[2], fit$ci_NIE[2], fit$ci_TE[2])
+plot(1:3, est, ylim = range(0, lo, hi, tru), xlim = c(0.5, 3.5), xaxt = "n",
+     pch = 19, col = COL_E, xlab = "", ylab = "effect",
+     main = "Joint natural effects, 95% CI")
+graphics::axis(1, at = 1:3, labels = c("NDE", "NIE", "TE"))
+graphics::arrows(1:3, lo, 1:3, hi, angle = 90, code = 3, length = 0.06, col = COL_E, lwd = 2)
+graphics::points(1:3, tru, pch = 4, cex = 2, lwd = 2, col = COL_T)
+graphics::abline(h = 0, lty = 3)
+graphics::legend("topleft", c("estimate", "truth"), pch = c(19, 4), col = c(COL_E, COL_T),
+                 bty = "n")
+# (2) index weights: full-sample fit against the truth
+p <- ncol(d$M)
+plot(seq_len(p), d$truth$theta, type = "h", lwd = 2, col = COL_T,
+     ylim = range(0, d$truth$theta, fit$theta), xlab = "mediator", ylab = "weight",
+     main = sprintf("Index weights (cos to truth %.3f)", abscos(fit$theta, d$truth$theta)))
+graphics::points(seq_len(p), fit$theta, pch = 19, cex = 0.7,
+                 col = ifelse(fit$theta != 0, COL_E, "grey60"))
+graphics::abline(h = 0, col = "grey80")
+graphics::legend("topright", c("true theta", "estimate"), lwd = c(2, NA), pch = c(NA, 19),
+                 col = c(COL_T, COL_E), bty = "n")
+# (3) the estimated link over the index, with partial residuals
+ds <- fit$index_fits$descriptive
+V  <- drop(d$M %*% ds$theta)
+pr <- drop(d$Y - ds$gamma0 - ds$gamma * d$X - d$Z %*% ds$delta)
+lp <- med_internal("hdmediatorsi", "link_predict")
+vg <- seq(min(V), max(V), length.out = 200)
+plot(V, pr, pch = 19, cex = 0.4, col = grDevices::adjustcolor(ifelse(d$X == 1, COL_E, "grey40"), 0.35),
+     xlab = "index theta'M", ylab = "partial residual", main = "Outcome link f")
+graphics::lines(vg, lp(ds$link, vg), lwd = 3, col = COL_E)
+graphics::lines(vg, d$truth$f0(vg) - mean(d$truth$f0(V)) + mean(lp(ds$link, V)),
+                lwd = 3, lty = 2, col = COL_T)
+graphics::legend("topleft", c("estimated f", "true f (sin)", "treated", "control"),
+                 lwd = c(3, 3, NA, NA), lty = c(1, 2, NA, NA), pch = c(NA, NA, 19, 19),
+                 col = c(COL_E, COL_T, COL_E, "grey40"), bty = "n")
+grDevices::dev.off()
+cat("done\n")
+
 cat("\nFigures written:\n")
 print(list.files(OUT, pattern = "[.]png$"))

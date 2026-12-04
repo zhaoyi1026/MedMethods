@@ -7,7 +7,7 @@
 # just calls MedMethods::gmed(), MedMethods::pathlasso(), and so on.
 #
 # med_pkg() checks the package is available and returns its namespace, so a
-# missing install produces one clear message instead of ten "object not found"
+# missing install produces one clear message instead of a string of "object not found"
 # errors. med_internal_fn() reaches an unexported helper of a method module for
 # the rare case a plugin needs one.
 # =============================================================================
@@ -52,7 +52,7 @@ med_version <- function() {
 # installed produced "unused arguments" errors with no hint of the cause. This
 # check names the problem instead. Plugins that can work either way (see the gma
 # page) degrade gracefully rather than relying on it.
-MED_MIN_VERSION <- "0.3.0"
+MED_MIN_VERSION <- "0.4.0"
 
 #' Where the engine is installed, so a stale copy can be located.
 med_libpath <- function() {
@@ -131,6 +131,12 @@ med_engine_problems <- function() {
       "The installed cfma_example() has no 'model.type' argument, so it can only",
       "generate concurrent-model data. The cfma page needs the influence-window",
       "example and will not run until the package is updated."))
+
+  ns <- tryCatch(med_pkg(), error = function(e) NULL)
+  if (!is.null(ns) && !exists("sime", envir = ns, inherits = FALSE))
+    probs <- c(probs, paste(
+      "The installed package has no sime(), so it predates the sparse single-index",
+      "method. The SIME page will not run until the package is updated."))
 
   if (!length(probs)) return(NULL)
   c(probs,

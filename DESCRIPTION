@@ -1,8 +1,8 @@
 Package: MedMethods
 Type: Package
 Title: Mediation Analysis Methods for Complex and High-Dimensional Data
-Version: 0.3.0
-Date: 2026-08-07
+Version: 0.4.0
+Date: 2026-12-04
 Authors@R: person("Yi", "Zhao", email = "zhaoyi1026@gmail.com",
                   role = c("aut", "cre"))
 Description: A unified collection of causal mediation analysis methods for
@@ -11,7 +11,9 @@ Description: A unified collection of causal mediation analysis methods for
     confounding, high-dimensional mediators with sparse pathway estimation,
     multiple exposures and multiple mediators, two blocks of high-dimensional
     mediators, functional treatments/mediators/outcomes, covariance (graph)
-    mediators, and heterogeneous mediation effects. Each method is provided as
+    mediators, heterogeneous mediation effects, and the joint natural indirect
+    effect through many mediators under a sparse single-index outcome model
+    with an unknown smooth link. Each method is provided as
     a thin wrapper over the authors' original implementation.
 License: GPL-3
 Encoding: UTF-8
@@ -23,6 +25,7 @@ Imports:
     car,
     genlasso,
     glmnet,
+    splines,
     mediation,
     stats,
     graphics

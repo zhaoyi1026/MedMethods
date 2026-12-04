@@ -8,7 +8,7 @@
 # Do not edit by hand -- edit the source files and re-run the build script.
 ##############################################################################
 
-### ---- from PCMA/PCMA-main/functions.R ----
+### ---- from functions.R ----
 ###################################
 # Mediation analysis with HD exposures and HD mediators
 ###################################

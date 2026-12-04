@@ -59,6 +59,17 @@ for (id in names(METHODS)) {
   rec <- list(id = id, ok = TRUE, notes = character(0))
   t0 <- proc.time()[["elapsed"]]
 
+  # Build the page's UI as the app does at start-up. A parameter spec that a
+  # Shiny input rejects fails here, and in the app it stops the whole app from
+  # starting -- every page, not just this one -- while run() and plots() below
+  # would never notice.
+  ui <- quiet(methodUI(spec$id, spec))
+  if (failed(ui)) {
+    cat("    page UI     FAIL:", as.character(ui), "\n"); rec$ok <- FALSE
+    results[[id]] <- rec; next
+  }
+  cat("    page UI     OK\n")
+
   d <- quiet(spec$example())
   if (failed(d)) {
     cat("    example()   FAIL:", as.character(d), "\n"); rec$ok <- FALSE
