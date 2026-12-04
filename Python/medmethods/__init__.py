@@ -8,6 +8,7 @@ Implemented and cross-checked against R:
     gmed          mediation with a graph (covariance) mediator  [verified]
     hdmediation   high-dimensional exposures and mediators      [bit-identical]
     pathlasso     Pathway Lasso                                 [bit-identical]
+    sime          sparse single-index mediation (SIME)          [verified]
 
 Planned (these raise ``NotImplementedError`` with a pointer to R):
 
@@ -30,6 +31,7 @@ from .pcma import pcma, pcma_coef, pcma_d1, pcma_inf, pcma_loglike
 from .gmed import gmed, gmed_boot, gmed_coef, gmed_d1, gmed_refit
 from .hdmediation import hdmediation, hdmediation_pca, hdmediation_std
 from .pathlasso import pathlasso, pathlasso_ksc, prox_pair
+from .sime import sime, sime_control, sime_broad_control, sime_index_folds, format_sime
 
 # not yet ported -- these raise NotImplementedError
 from .pathlasso2b import pathlasso2b
@@ -53,10 +55,11 @@ __all__ = [
     "gmed", "gmed_boot", "gmed_coef", "gmed_d1", "gmed_refit",
     "hdmediation", "hdmediation_pca", "hdmediation_std",
     "pathlasso", "pathlasso_ksc", "prox_pair",
+    "sime", "sime_control", "sime_broad_control", "sime_index_folds", "format_sime",
     # planned
     "pathlasso2b", "cfma_concurrent", "cfma_historical",
     "spcma", "mcma_pca", "mcma_bk", "macc", "gma",
     # utilities
     "examples", "references", "REFERENCES", "_core",
 ]
-__version__ = "0.1.0"
+__version__ = "0.2.0"

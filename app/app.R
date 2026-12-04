@@ -123,6 +123,19 @@ home_ui <- function() {
                        if (!is.na(ver)) sprintf("  Engine: MedMethods %s.", ver) else ""))
       )
     ),
+    # the methods map; served from www/ (Shiny serves that folder at the app root)
+    bslib::card(
+      bslib::card_header(tags$b("Methods at a glance")),
+      bslib::card_body(
+        class = "text-center",
+        tags$img(src = "mediation-methods-map.png",
+                 alt = paste("MedMethods methods map: repeated and functional data (macc, gma, cfma);",
+                             "pathway selection (Pathway Lasso, two-block Pathway Lasso, HDMediation);",
+                             "projection-based mediation (spcma, pcma, GMed);",
+                             "natural direct and indirect effects (SIME, HeterMed)"),
+                 style = "width: 100%; max-width: 1100px; height: auto;")
+      )
+    ),
     h4("Methods"),
     do.call(bslib::layout_column_wrap, c(list(width = 1/2), cards))
   )

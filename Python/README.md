@@ -9,6 +9,8 @@ to parity method by method, each one cross-checked numerically against R.
 
 ## Status
 
+![medmethods methods map: implemented in Python -- pathlasso, hdmediation, pcma, gmed, sime and hetermed (OLS); Python stubs with implementations in R -- macc, gma, cfma, pathlasso2b and spcma](figures/mediation-methods-map-python.png)
+
 | Function | Method | Status |
 |----------|--------|--------|
 | `hetermed()` | Heterogeneous (moderated) mediation effects | ✅ **bit-identical** to R |
@@ -16,6 +18,7 @@ to parity method by method, each one cross-checked numerically against R.
 | `pathlasso()` | Pathway Lasso | ✅ **bit-identical** to R |
 | `pcma()` | Principal component mediation analysis | ✅ verified vs R |
 | `gmed()` | Mediation with a graph (covariance) mediator | ✅ verified vs R |
+| `sime()` | Sparse single-index mediation, high-dimensional mediators | ✅ verified vs R |
 | `pathlasso2b()` | Two blocks of high-dimensional mediators | ⏳ planned |
 | `cfma_concurrent()`, `cfma_historical()` | Causal functional mediation | ⏳ planned |
 | `spcma()`, `mcma_pca()`, `mcma_bk()` | Sparse principal component mediation | ⏳ planned |
@@ -25,7 +28,10 @@ to parity method by method, each one cross-checked numerically against R.
 The planned functions exist and raise `NotImplementedError` with a pointer to the
 R equivalent, so `dir(medmethods)` reflects the full method catalogue.
 
-**29 pytest tests pass** (Python 3.7, numpy 1.16, scipy 1.2).
+**45 pytest tests pass** on Python 3.14 / numpy 2.4 / scipy 1.17. The 29 tests of
+the first five methods were written against Python 3.7 / numpy 1.16 / scipy 1.2;
+`sime` keeps to the same minimums (no newer numpy or scipy APIs) but has not been
+run on those old versions.
 
 ## Install
 
@@ -91,6 +97,37 @@ Each port was checked against R on identical data. Where a method is called
 - `gmed_d1` from an identical start: projection cosine to R = 0.99997, path
   coefficients within 6e-4. The gap is R's `nlme::lme` M-model fit — see below.
 
+**`sime`** — verified. R draws its folds and inner cross-validation splits with
+`sample()`; the cross-check recorded every R draw and replayed it in Python
+through the `seed` hook (an object with `fold_labels(k, n)`), so both sides used
+identical splits.
+
+- Every deterministic component agrees to 1e-11 or better: the natural-spline
+  link basis, GCV smoothing, the profile fit, the SCAD profile refit with its
+  quasi-Newton polish (R's `vmmin`, ported step for step), the logistic
+  propensity (R's IRLS), Ledoit-Wolf shrinkage (R's LINPACK QR contrasts), the
+  exact Gaussian integration, and the tangent basis.
+- Complete fits, with R's glmnet run to convergence (`thresh = 1e-13`): NDE,
+  NIE, TE and their SEs within 1.5e-8, fold-specific indices within 2.2e-7 --
+  for the active and broad corrections, the full density ratio, and a p > n
+  design (p = 500, n = 400, mediator correlation 0.8).
+- Against R with glmnet's **default** tolerance (1e-7), the agreement is 1e-5 to
+  1e-4 on the effects when screening converges, with identical supports and
+  identical broad-correction coordinates in every fold. The gap is glmnet's own:
+  the working-lasso screening calls `cv.glmnet` up to 21 times per fold, and its
+  approximate solutions can move a near-tied `lambda.min` or the iteration at
+  which screening converges. In a p > n design where screening does not
+  converge in 20 iterations, R's own screened support changes when only
+  glmnet's tolerance changes, so there R and this port can select different
+  supports.
+- The screening lasso reproduces `cv.glmnet` as glmnet 5.0 runs it: each fold on
+  its own lambda sequence, interpolated onto the full-data sequence
+  (`lambda.interp`), with glmnet's penalty-factor scaling, `lambda.min.ratio`
+  and early stopping. Each solution is exact (an active-set solver with an
+  updated Cholesky factor) rather than iterated to a tolerance.
+- Runtime is close to R's: 2 s for the default example (n = 1000, p = 100), 18 s
+  for p = 500, n = 400 (R 16 s).
+
 ### Two deliberate differences from R
 
 **1. `gmed`'s random-effect split.** R fits the mediator model with
@@ -132,7 +169,10 @@ The R package has since been fixed to match.
 - **`hdmediation` needs `n > q`** — it regresses on all exposures directly. Use
   `hdmediation_pca()` when the number of exposures approaches the sample size.
 - `lambda` is a Python keyword, so it is spelled `lam` in `pathlasso()` and
-  `hdmediation()`.
+  `hdmediation()`, and `lambda_` in `sime_broad_control()`.
+- **`sime` uses 0-based indices** for mediators (`oracle_set`, `active_set`,
+  `selected_folds`, ...) and for fold labels. Its folds and inner
+  cross-validations are random: fix `seed`.
 
 ## Architecture
 
@@ -145,6 +185,7 @@ medmethods/
   gmed.py         # graph (covariance) mediator         [done]
   hdmediation.py  # HD exposures + mediators (ADMM)     [done]
   pathlasso.py    # Pathway Lasso (ADMM) + KSC tuning   [done]
+  sime.py         # sparse single-index mediation       [done]
   examples.py     # example-data generators + ground truth
   references.py   # per-method citations; medmethods.references()
   pathlasso2b.py cfma.py spcma.py macc.py gma.py        [planned]

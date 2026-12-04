@@ -194,6 +194,65 @@ subproblem if you want to build your own solver around it.
 
 ---
 
+## `sime` — sparse single-index mediation with high-dimensional mediators
+
+Many candidate mediators act on the outcome only through one sparse index with
+an unknown smooth link, and the target is the **joint** natural direct and
+indirect effect through the whole mediator vector.
+
+    Y(x, m) = gamma0 + gamma x + f(theta'm) + Z'delta + eta
+    M(x)    = alpha0 + alpha x + Z'beta + epsilon
+
+**Inputs** — `Y`: `(n,)` outcome; `X`: `(n,)` treatment coded **0 / 1**;
+`M`: `(n, p)` candidate mediators; `Z`: `(n, q)` baseline covariates (no
+intercept column).
+
+```python
+d   = mm.examples.sime_example()                  # n = 1000, p = 100, sine link
+fit = mm.sime(d["Y"], d["X"], d["M"], d["Z"], seed=1)
+print(mm.format_sime(fit))
+
+fit["NDE"], fit["ci_NDE"]          # 0.500 [0.344, 0.655]   (true 0.5)
+fit["NIE"], fit["ci_NIE"]          # 0.223 [0.121, 0.325]   (true 0.279)
+fit["theta_folds"]                 # p x K fold-specific indices the effects use
+fit["selection_frequency"]         # share of folds whose index includes each mediator
+fit["theta"]                       # full-sample index, descriptive only
+```
+
+`inference="broad"` (the default) refits each fold's link by the
+one-standard-error rule and corrects for estimating the index over the tangent
+directions of all mediators; `inference="active"` corrects within the fitted
+support only. `ratio_type="full"` uses the full mediator density ratio (SIME-F;
+the default then falls back to `"active"`, since no index correction applies).
+
+To compare variants on exactly the same folds and indices, fit Stage 1 once and
+pass it in:
+
+```python
+s1  = mm.sime_index_folds(d["Y"], d["X"], d["M"], d["Z"], seed=1)
+a   = mm.sime(d["Y"], d["X"], d["M"], d["Z"], index_fits=s1, inference="active")
+f   = mm.sime(d["Y"], d["X"], d["M"], d["Z"], index_fits=s1, ratio_type="full")
+```
+
+Settings: `mm.sime_control(...)` (index estimation) and
+`mm.sime_broad_control(...)` (the broad correction; R's `lambda` is spelled
+`lambda_`).
+
+Points to know:
+
+- **Indices are 0-based**: `oracle_set`, `active_set`, `active_folds`,
+  `selected_folds`, `folds` and `truth["support"]`.
+- **The folds and the inner cross-validations are random.** `seed` fixes them
+  (an int or a `numpy.random.RandomState`). It may also be any object with a
+  `fold_labels(k, n)` method returning 0-based labels, which reproduces given
+  fold assignments; that is how the port was cross-checked against R.
+- The full-sample index (`theta`, `active_set`) is descriptive; the effects use
+  the fold-specific indices.
+- A nonzero weight places a mediator in the outcome index; it is not a
+  mediator-specific indirect effect.
+
+---
+
 ## Not yet ported
 
 `pathlasso2b`, `cfma_concurrent`, `cfma_historical`, `spcma`, `mcma_pca`,

@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "medmethods"
-version = "0.1.0"
+version = "0.2.0"
 description = "Causal mediation analysis methods for hierarchical, time series, high-dimensional, functional and covariance-mediator data, in Python"
 readme = "README.md"
 requires-python = ">=3.7"

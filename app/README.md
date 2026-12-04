@@ -117,6 +117,7 @@ app/
   R/pkg_methods.R           bridge to the installed MedMethods package
   methods/<id>/<id>_method.R   the plugin: example, parse, run, summarize, plots
   methods/<id>/explain.md       the Overview text
+  www/                      static files served at the app root (the home-page methods map)
   tools/check_plugins.R     headless check of every plugin
 ```
 

@@ -50,6 +50,11 @@ REFERENCES = {
                     "causal mediation effects in a hypertension treatment trial. "
                     "arXiv preprint arXiv:2512.12043.",
                     "10.48550/arXiv.2512.12043")],
+    "sime": [{"citation": ("Zhao, Y., Ping, S., Tu, W., & Li, F. (2026). Semiparametric "
+                           "causal mediation analysis with high-dimensional mediators: A "
+                           "sparse single-index model approach. arXiv preprint "
+                           "arXiv:2611.41881."),
+              "doi": None, "url": "https://arxiv.org/abs/2611.41881"}],
 }
 
 

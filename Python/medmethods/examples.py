@@ -13,7 +13,7 @@ import numpy as np
 
 __all__ = [
     "hetermed_example", "pcma_example", "gmed_example", "hdmediation_example",
-    "pathlasso_example",
+    "pathlasso_example", "sime_example",
 ]
 
 
@@ -151,3 +151,49 @@ def pathlasso_example(n=200, k=50, seed=100):
     return {"X": X, "M": M, "Y": Y,
             "truth": {"A": A, "B": B, "C": C, "AB": AB,
                       "signal": np.flatnonzero(np.abs(AB) > 0)}}
+
+
+def sime_example(n=1000, p=100, q=5, rho=0.4, link="sin", seed=100):
+    """Many candidate mediators acting on the outcome through one sparse index.
+
+    Binary treatment whose probability depends on the covariates; ``p``
+    mediators with AR(1)-correlated errors (``cor = rho^|j-k|``), the first
+    five shifted by the treatment; an outcome that depends on the mediators
+    only through ``f(theta'M)`` with ``theta`` spread equally over those five.
+    ``link`` is ``"sin"`` (nonlinear) or ``"linear"``. ``truth["NIE"]`` is the
+    joint natural indirect effect in closed form; ``truth["support"]`` is
+    0-based.
+    """
+    if link not in ("sin", "linear"):
+        raise ValueError("link must be 'sin' or 'linear'.")
+    if p < 5:
+        raise ValueError("sime_example() needs p >= 5 (five mediators carry the index).")
+    if q < 2:
+        raise ValueError("sime_example() needs q >= 2 (two covariates drive the treatment).")
+    s = 5
+    theta = np.concatenate([np.ones(s), np.zeros(p - s)]) / np.sqrt(s)
+    alpha = np.concatenate([np.full(s, 0.5), np.zeros(p - s)])
+    if link == "sin":
+        f0 = np.sin
+    else:
+        def f0(t):
+            return t / np.sqrt(s)
+    rng = np.random.RandomState(seed)
+    Z = rng.normal(size=(n, q))
+    X = rng.binomial(1, 1.0 / (1.0 + np.exp(-(0.5 * Z[:, 0] + 0.5 * Z[:, 1])))).astype(float)
+    E = rng.normal(size=(n, p))
+    for j in range(1, p):
+        E[:, j] = rho * E[:, j - 1] + np.sqrt(1 - rho ** 2) * E[:, j]
+    M = np.outer(X, alpha) + 0.3 * Z[:, [0]] + E
+    Y = 0.5 * X + f0(M @ theta) + 0.5 * Z[:, 0] + rng.normal(size=n)
+    # theta'M(x) ~ N(a x, v + b^2) marginally over Z, so for the sine link the
+    # joint natural indirect effect is sin(a) exp{-(v + b^2) / 2}.
+    a = float(theta @ alpha)
+    b = 0.3 * float(theta.sum())
+    v = 1 + (2.0 / s) * sum((s - h) * rho ** h for h in range(1, s))
+    NIE = float(np.sin(a) * np.exp(-(v + b ** 2) / 2)) if link == "sin" else a / np.sqrt(s)
+    NDE = 0.5
+    return {"Y": Y, "X": X, "M": M, "Z": Z,
+            "truth": {"NDE": NDE, "NIE": NIE, "TE": NDE + NIE, "theta": theta,
+                      "support": np.arange(s), "alpha": alpha, "link": link, "f0": f0,
+                      "rho": rho, "index_variance": v}}

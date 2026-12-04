@@ -16,6 +16,8 @@ This repository hosts the **R package** (below), a companion
 
 ## Methods
 
+![MedMethods methods map: repeated and functional data (macc, gma, cfma); pathway selection (Pathway Lasso, two-block Pathway Lasso, HDMediation); projection-based mediation (spcma, pcma, GMed); natural direct and indirect effects (SIME, HeterMed)](man/figures/mediation-methods-map.png)
+
 | Function | Method | Notes |
 |----------|--------|-------|
 | `macc()` | Multilevel mediation under structured unmeasured confounding | single-, two- and three-level models; the error correlation `delta` is estimated from the multilevel structure |
@@ -333,10 +335,9 @@ Rscript app/tools/check_plugins.R app     # 11 of 11 plugins OK
 
 A companion Python package, **`medmethods`** (in [`Python/`](Python/)), ports these
 methods to `numpy`/`scipy`. Implemented and cross-checked against this R package:
-`hetermed`, `hdmediation` and `pathlasso` are **bit-identical**; `pcma` and `gmed` are
-verified (projection cosines 1.000 and 0.99997 against R). Five more exist and
-raise `NotImplementedError` naming the R function to use instead; `sime()` is
-available in R only.
+`hetermed`, `hdmediation` and `pathlasso` are **bit-identical**; `pcma`, `gmed` and
+`sime` are verified (see [Python/README.md](Python/README.md)). Five more exist and
+raise `NotImplementedError` naming the R function to use instead.
 
 ```bash
 git clone https://github.com/zhaoyi1026/MedMethods.git

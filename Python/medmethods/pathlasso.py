@@ -83,7 +83,7 @@ def pathlasso_admm(Z, M, R, lam=1.0, omega=0.0, phi=1.0, Phi1=None, Phi2=None,
 
     X = np.hstack([Z, M])
     e1 = np.concatenate([[1.0], np.zeros(k)])
-    ZtZ = float(Z.T @ Z)
+    ZtZ = float((Z.T @ Z).item())
 
     Theta = np.zeros((1, k + 1)) if Theta0 is None else \
         np.array(Theta0, dtype=float).reshape(1, k + 1)
@@ -100,7 +100,7 @@ def pathlasso_admm(Z, M, R, lam=1.0, omega=0.0, phi=1.0, Phi1=None, Phi2=None,
 
     def _S2(Dm):
         Rr = R - X @ Dm
-        return float(Rr.T @ Rr)
+        return float((Rr.T @ Rr).item())
 
     S1 = _S1(Theta) if Sigma1 is None else np.asarray(Sigma1, dtype=float)
     S2 = _S2(D) if Sigma2 is None else float(np.asarray(Sigma2))
@@ -155,7 +155,7 @@ def pathlasso_admm(Z, M, R, lam=1.0, omega=0.0, phi=1.0, Phi1=None, Phi2=None,
 
         nu1 = nu1 + 2 * rho * (Theta - alpha_new).ravel()
         nu2 = nu2 + 2 * rho * (D - beta_new)
-        nu3 = nu3 + 2 * rho * float(Theta @ e1 - 1.0)
+        nu3 = nu3 + 2 * rho * float((Theta @ e1 - 1.0).item())
 
         # convergence on the change in Theta and D since the previous iterate
         diff = max(np.max(np.abs(Theta - Theta_prev)), np.max(np.abs(D - D_prev)))
